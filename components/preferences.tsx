@@ -4,8 +4,19 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { Language } from '@/lib/i18n'
 
 type Theme = 'light' | 'dark'
-type PreferencesValue = { language: Language; theme: Theme; favoriteIds: string[]; setLanguage: (v: Language) => void; toggleTheme: () => void; toggleFavorite: (id: string) => void; isFavorite: (id: string) => boolean }
+
+type PreferencesValue = {
+  language: Language
+  theme: Theme
+  favoriteIds: string[]
+  setLanguage: (v: Language) => void
+  toggleTheme: () => void
+  toggleFavorite: (id: string) => void
+  isFavorite: (id: string) => boolean
+}
+
 const KEY = 'ai-ops-assistant:preferences:v1'
+
 const Context = createContext<PreferencesValue | null>(null)
 
 export function PreferencesProvider({ children }: { children: React.ReactNode }) {
@@ -23,7 +34,9 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
         if (value.theme === 'light' || value.theme === 'dark') setTheme(value.theme)
         if (Array.isArray(value.favoriteIds)) setFavoriteIds(value.favoriteIds.filter((id) => typeof id === 'string'))
       }
-    } catch { /* Keep safe defaults when storage is unavailable or invalid. */ }
+    } catch {
+      /* Keep safe defaults when storage is unavailable or invalid. */
+    }
     setReady(true)
   }, [])
 
@@ -32,14 +45,25 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     document.documentElement.lang = language
     document.documentElement.style.colorScheme = theme
     if (!ready) return
-    try { window.localStorage.setItem(KEY, JSON.stringify({ language, theme, favoriteIds })) } catch { /* Preferences remain active for this session. */ }
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify({ language, theme, favoriteIds }))
+    } catch {
+      /* Preferences remain active for this session. */
+    }
   }, [language, theme, favoriteIds, ready])
 
   const setLanguage = useCallback((value: Language) => setLanguageState(value), [])
-  const toggleTheme = useCallback(() => setTheme((value) => value === 'light' ? 'dark' : 'light'), [])
-  const toggleFavorite = useCallback((id: string) => setFavoriteIds((items) => items.includes(id) ? items.filter((item) => item !== id) : [...items, id]), [])
+  const toggleTheme = useCallback(() => setTheme((value) => (value === 'light' ? 'dark' : 'light')), [])
+  const toggleFavorite = useCallback(
+    (id: string) =>
+      setFavoriteIds((items) => (items.includes(id) ? items.filter((item) => item !== id) : [...items, id])),
+    [],
+  )
   const isFavorite = useCallback((id: string) => favoriteIds.includes(id), [favoriteIds])
-  const value = useMemo(() => ({ language, theme, favoriteIds, setLanguage, toggleTheme, toggleFavorite, isFavorite }), [language, theme, favoriteIds, setLanguage, toggleTheme, toggleFavorite, isFavorite])
+  const value = useMemo(
+    () => ({ language, theme, favoriteIds, setLanguage, toggleTheme, toggleFavorite, isFavorite }),
+    [language, theme, favoriteIds, setLanguage, toggleTheme, toggleFavorite, isFavorite],
+  )
   return <Context.Provider value={value}>{children}</Context.Provider>
 }
 

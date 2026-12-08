@@ -1,7 +1,12 @@
+'use client'
+
 import { FlaskConical } from 'lucide-react'
+import { usePreferences } from '@/components/preferences'
+import { t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export function DemoBadge({ className, inverted }: { className?: string; inverted?: boolean }) {
+  const { language } = usePreferences()
   return (
     <span
       className={cn(
@@ -13,7 +18,7 @@ export function DemoBadge({ className, inverted }: { className?: string; inverte
       )}
     >
       <FlaskConical className="size-3.5" aria-hidden="true" />
-      Demo · Sample data
+      {t(language, 'Demo · Sample data')}
     </span>
   )
 }
