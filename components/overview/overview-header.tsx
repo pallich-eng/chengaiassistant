@@ -21,12 +21,12 @@ export function OverviewHeader({
   return (
     // The photo is decorative; the gradient keeps the white text readable in both themes.
     <header
-      className="relative isolate flex min-h-[26rem] flex-col justify-between gap-6 overflow-hidden rounded-2xl bg-slate-900 bg-cover bg-[center_80%] p-4 text-white sm:p-6 lg:min-h-[28rem]"
-      style={{ backgroundImage: "url('/vessel-header.jpg')" }}
+      className="relative isolate flex min-h-[26rem] flex-col justify-between gap-6 overflow-hidden rounded-2xl bg-slate-900 bg-cover bg-[center_30%] p-4 text-white sm:p-6 lg:min-h-[28rem]"
+      style={{ backgroundImage: "url('/vessel-header-hq.jpg')" }}
     >
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-linear-to-b from-slate-950/85 via-slate-950/25 to-slate-950/55"
+        className="absolute inset-0 -z-10 bg-linear-to-b from-slate-950/75 via-slate-950/5 to-slate-950/20"
       />
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="flex flex-col gap-1.5 [text-shadow:0_1px_3px_rgb(2_6_23/0.8)]">
