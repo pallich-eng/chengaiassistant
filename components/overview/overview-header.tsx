@@ -21,7 +21,7 @@ export function OverviewHeader({
   return (
     // The photo is decorative; the gradient keeps the white text readable in both themes.
     <header
-      className="relative isolate flex min-h-[26rem] flex-col justify-between gap-6 overflow-hidden rounded-2xl bg-slate-900 bg-cover bg-[center_60%] p-4 text-white sm:p-6 lg:min-h-[28rem]"
+      className="relative isolate flex min-h-[26rem] flex-col justify-between gap-6 overflow-hidden rounded-2xl bg-slate-900 bg-cover bg-[center_80%] p-4 text-white sm:p-6 lg:min-h-[28rem]"
       style={{ backgroundImage: "url('/vessel-header.jpg')" }}
     >
       <div
