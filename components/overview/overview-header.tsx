@@ -19,23 +19,31 @@ export function OverviewHeader({
 }) {
   const { language } = usePreferences()
   return (
-    <header className="flex flex-col gap-5">
+    // The photo is decorative; the gradient keeps the white text readable in both themes.
+    <header
+      className="relative isolate flex min-h-[26rem] flex-col justify-between gap-6 overflow-hidden rounded-2xl bg-slate-900 bg-cover bg-[center_60%] p-4 text-white sm:p-6 lg:min-h-[28rem]"
+      style={{ backgroundImage: "url('/vessel-header.jpg')" }}
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-linear-to-b from-slate-950/85 via-slate-950/25 to-slate-950/55"
+      />
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5 [text-shadow:0_1px_3px_rgb(2_6_23/0.8)]">
           <h1 className="text-2xl font-semibold tracking-tight text-balance md:text-3xl">
             {t(language, 'Operations Overview')}
           </h1>
-          <p className="text-base text-muted-foreground text-pretty">
+          <p className="text-base text-white/90 text-pretty">
             {t(language, 'Open issues, recent changes, and actions requiring your attention.')}
           </p>
-          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-sm text-white/85">
             <CalendarDays className="size-4" aria-hidden="true" />
             {t(language, 'Demo data as of')} {formatDemoDate(DEMO_REFERENCE_DATE)}
           </p>
         </div>
         <Button
           size="lg"
-          className="h-10 px-4 text-base shadow-sm transition-transform hover:-translate-y-0.5"
+          className="h-10 shrink-0 px-4 text-base shadow-sm transition-transform hover:-translate-y-0.5"
           onClick={onGenerateRecap}
         >
           <FileBarChart aria-hidden="true" />
@@ -45,7 +53,7 @@ export function OverviewHeader({
       <div
         role="group"
         aria-label={t(language, 'Period')}
-        className="inline-flex max-w-full self-start rounded-lg border bg-card p-1"
+        className="inline-flex max-w-full self-start rounded-lg border bg-card p-1 text-card-foreground"
       >
         {PERIODS.map((p) => (
           <button
