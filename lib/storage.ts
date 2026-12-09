@@ -5,7 +5,7 @@ const STORAGE_KEY = 'ai-ops-assistant:demo-state:v1'
 
 export type StorageStatus = 'ok' | 'unavailable' | 'recovered'
 
-function isValidState(value: unknown): value is DemoState {
+export function isValidState(value: unknown): value is DemoState {
   if (!value || typeof value !== 'object') return false
   const v = value as Record<string, unknown>
   return (

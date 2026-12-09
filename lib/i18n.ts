@@ -94,6 +94,10 @@ const uk: Record<string, string> = {
   Cancel: 'Скасувати',
   'Got it': 'Зрозуміло',
   'Dismiss notice': 'Закрити повідомлення',
+  'Data saved in this browser only': 'Дані зберігаються лише в цьому браузері',
+  'Connecting to Firebase…': 'Підключення до Firebase…',
+  'Synced with Firebase cloud': 'Синхронізовано з хмарою Firebase',
+  'Firebase unavailable · saved locally': 'Firebase недоступний · збережено локально',
   'Email integration is planned for a later version. This prototype uses sample data.':
     'Інтеграція електронної пошти запланована для наступної версії. Цей прототип використовує тестові дані.',
   'Resetting removes all saved demo changes, including status clarifications and report history, and restores the original sample data. Uploaded TXT files from this session are also cleared. Demo data is kept in this browser’s local storage only and is not secure corporate storage.':
