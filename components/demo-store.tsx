@@ -125,8 +125,8 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const local = mergeProjects(loadProjects())
     setProjects(local)
-    // Open the project that was open last time; on a first visit, the newest project.
-    setActiveProjectId(loadActiveProjectId() ?? local[0]?.id ?? null)
+    // Open the project that was open last time; on a first visit, Telford 31.
+    setActiveProjectId(loadActiveProjectId() ?? DEFAULT_PROJECT.id)
     setReady(true)
     if (!isFirebaseConfigured) return setProjectsLoaded(true)
     let unsubscribe: (() => void) | undefined

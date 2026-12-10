@@ -15,7 +15,7 @@ export function ProjectStart() {
   const { language } = usePreferences()
   return (
     <div className="relative mx-auto flex max-w-4xl flex-col gap-8 pb-28">
-      <SeaWaves color="#1e88c8" className="-z-10 rounded-b-2xl" />
+      <SeaWaves className="-z-10 rounded-b-2xl" />
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{t(language, 'Projects')}</h1>
         <p className="text-base text-muted-foreground">
