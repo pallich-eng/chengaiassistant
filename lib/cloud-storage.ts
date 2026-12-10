@@ -136,3 +136,19 @@ export async function resetCloud(projectId: string, state: DemoState): Promise<v
   batch.set(workspaceRef(projectId), toCloud(state))
   await batch.commit()
 }
+
+// ---- Vessel photos (one document per project, kept out of the project list so it stays small) ----
+
+export async function loadCloudPhoto(projectId: string): Promise<string | null> {
+  const snap = await getDoc(doc(db(), 'projectPhotos', projectId))
+  const dataUrl = snap.exists() ? (snap.data().dataUrl as unknown) : null
+  return typeof dataUrl === 'string' ? dataUrl : null
+}
+
+export async function saveCloudPhoto(projectId: string, dataUrl: string): Promise<void> {
+  await setDoc(doc(db(), 'projectPhotos', projectId), { dataUrl, updatedAt: serverTimestamp() })
+}
+
+export async function deleteCloudPhoto(projectId: string): Promise<void> {
+  await deleteDoc(doc(db(), 'projectPhotos', projectId))
+}
