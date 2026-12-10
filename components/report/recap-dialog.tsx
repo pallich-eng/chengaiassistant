@@ -40,7 +40,7 @@ export function RecapDialog({
         <DialogHeader className="border-b p-5 pr-12">
           <DialogTitle className="text-lg">{t(language, 'Daily Recap')}</DialogTitle>
           <DialogDescription>
-            {t(language, 'Deterministic summary of the structured demo data for the selected period.')}
+            {t(language, 'Deterministic summary of the structured project data for the selected period.')}
           </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto p-5">{report && <ReportView report={report} />}</div>

@@ -7,11 +7,9 @@ import { cn } from '@/lib/utils'
 import { t } from '@/lib/i18n'
 import { usePreferences } from '@/components/preferences'
 import { DisplayControls } from '@/components/display-controls'
-import { DemoBadge } from '@/components/demo-badge'
 import { ProjectSwitcher } from '@/components/projects/project-switcher'
 import { useDemoStore } from '@/components/demo-store'
 import { AboutConnectionDialog } from '@/components/about-connection-dialog'
-import { ResetDemoDialog } from '@/components/reset-demo-dialog'
 import { CloudStatusIndicator } from '@/components/cloud-status'
 
 const NAV = [
@@ -23,12 +21,11 @@ const NAV = [
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
   const { language } = usePreferences()
-  const { ready, activeProject } = useDemoStore()
+  const { ready } = useDemoStore()
   return (
     <div className="flex h-full flex-col gap-6 p-4">
       <div className="flex flex-col gap-2 px-2 pt-2">
         <p className="text-base font-semibold text-sidebar-primary">AI Operations Assistant</p>
-        {activeProject?.isDemo && <DemoBadge inverted className="self-start" />}
       </div>
       {ready && <ProjectSwitcher onNavigate={onNavigate} />}
       <nav aria-label={t(language, 'Main navigation')}>
@@ -63,7 +60,6 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           {t(language, 'Outlook not connected')}
         </p>
         <AboutConnectionDialog />
-        {activeProject?.isDemo && <ResetDemoDialog />}
       </div>
       <div className="mt-auto border-t border-sidebar-border pt-4">
         <DisplayControls />

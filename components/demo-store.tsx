@@ -27,7 +27,7 @@ import {
   subscribeCloudUploads,
   subscribeProjects,
 } from '@/lib/cloud-storage'
-import { DEMO_PROJECT, makeProjectId, mergeProjects } from '@/lib/projects'
+import { DEFAULT_PROJECT, makeProjectId, mergeProjects } from '@/lib/projects'
 import { removeLocalPhoto, saveLocalPhoto } from '@/lib/photos'
 import { getEffectiveStatus } from '@/lib/issues'
 import type { DemoState, GeneratedReport, IssueStatus, Project, UploadedFile } from '@/lib/types'
@@ -51,6 +51,8 @@ export interface NewProjectInput {
 interface DemoStoreValue {
   /** False until this browser's saved projects have been read. */
   ready: boolean
+  /** True when the project list (start screen) is shown instead of a project. */
+  showProjectList: boolean
   projects: Project[]
   activeProject: Project | null
   selectProject: (id: string | null) => void
@@ -96,7 +98,9 @@ async function hashText(text: string): Promise<string> {
 
 export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false)
-  const [projects, setProjects] = useState<Project[]>([DEMO_PROJECT])
+  const [projects, setProjects] = useState<Project[]>([DEFAULT_PROJECT])
+  // True once the project list is final enough to tell whether a remembered project still exists.
+  const [projectsLoaded, setProjectsLoaded] = useState(false)
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null)
   const [state, setState] = useState<DemoState | null>(null)
   const [storageStatus, setStorageStatus] = useState<StorageStatus>('ok')
@@ -119,33 +123,39 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
 
   // Projects: read this browser's list, then keep it in sync with the cloud.
   useEffect(() => {
-    const local = loadProjects()
-    setProjects(mergeProjects(local))
-    setActiveProjectId(loadActiveProjectId())
+    const local = mergeProjects(loadProjects())
+    setProjects(local)
+    // Open the project that was open last time; on a first visit, the newest project.
+    setActiveProjectId(loadActiveProjectId() ?? local[0]?.id ?? null)
     setReady(true)
-    if (!isFirebaseConfigured) return
+    if (!isFirebaseConfigured) return setProjectsLoaded(true)
     let unsubscribe: (() => void) | undefined
     try {
       unsubscribe = subscribeProjects(
         (cloud) => {
           // With no project open, the project list is all there is to sync.
           if (!activeIdRef.current) setCloudStatus('synced')
+          setProjectsLoaded(true)
           setProjects((prev) => {
             const merged = mergeProjects(prev, cloud)
-            saveProjects(merged.filter((p) => !p.isDemo))
+            saveProjects(merged)
             // Projects created offline in this browser are sent to the cloud once it answers.
             const cloudIds = new Set(cloud.map((p) => p.id))
             merged
-              .filter((p) => !p.isDemo && !cloudIds.has(p.id))
+              .filter((p) => !cloudIds.has(p.id))
               .forEach((p) => saveCloudProject(p).catch((e) => console.error('Could not save project', e)))
             return merged
           })
         },
-        () => setCloudStatus('error'),
+        () => {
+          setCloudStatus('error')
+          setProjectsLoaded(true)
+        },
       )
     } catch (error) {
       console.error('Could not load projects from Firebase', error)
       setCloudStatus('error')
+      setProjectsLoaded(true)
     }
     return () => unsubscribe?.()
   }, [])
@@ -222,8 +232,14 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       })
   }, [state])
 
+  // A remembered project that no longer exists: open the first one instead.
+  useEffect(() => {
+    if (projectsLoaded && activeProjectId && !activeKnown) setActiveProjectId(projects[0]?.id ?? null)
+  }, [projectsLoaded, activeProjectId, activeKnown, projects])
+
+  /** Opens a project and remembers it for the next visit. null shows the project list (the last project stays remembered). */
   const selectProject = useCallback((id: string | null) => {
-    saveActiveProjectId(id)
+    if (id) saveActiveProjectId(id)
     setActiveProjectId(id)
   }, [])
 
@@ -243,7 +259,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
     }
     setProjects((prev) => {
       const merged = mergeProjects(prev, [next])
-      saveProjects(merged.filter((p) => !p.isDemo))
+      saveProjects(merged)
       return merged
     })
     if (isFirebaseConfigured) {
@@ -273,7 +289,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
   const updateProject = useCallback(
     (id: string, input: NewProjectInput) => {
       const existing = projectsRef.current.find((p) => p.id === id)
-      if (!existing || existing.isDemo) return
+      if (!existing) return
       storeProject(
         { ...existing, vesselName: input.vesselName.trim(), company: input.company.trim(), startDate: input.startDate },
         input.photo,
@@ -399,6 +415,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<DemoStoreValue>(
     () => ({
       ready,
+      showProjectList: ready && activeProjectId === null,
       projects,
       activeProject,
       selectProject,
@@ -414,7 +431,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       addUpload,
       removeUpload,
     }),
-    [ready, projects, activeProject, selectProject, createProject, updateProject, state, storageStatus, cloudStatus, addClarification, saveReport, resetDemo, uploads, addUpload, removeUpload],
+    [ready, activeProjectId, projects, activeProject, selectProject, createProject, updateProject, state, storageStatus, cloudStatus, addClarification, saveReport, resetDemo, uploads, addUpload, removeUpload],
   )
 
   return <DemoStoreContext.Provider value={value}>{children}</DemoStoreContext.Provider>

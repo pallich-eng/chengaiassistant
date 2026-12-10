@@ -1,5 +1,6 @@
 import { createEmptyState, createInitialState } from './sample-data'
 import type { DemoState, Project } from './types'
+import { isDefaultProject } from './projects'
 
 /** Before projects existed, the single vessel's data lived under this key. It now belongs to the demo project. */
 const LEGACY_STATE_KEY = 'ai-ops-assistant:demo-state:v1'
@@ -49,15 +50,15 @@ function write(key: string, value: string): boolean {
   }
 }
 
-/** Fresh data for a project: sample data for the demo, empty for a real vessel. */
-export function freshState(project: Pick<Project, 'isDemo'>): DemoState {
-  return project.isDemo ? createInitialState() : createEmptyState()
+/** Fresh data for a project: the original data for Telford 31, empty for a new vessel. */
+export function freshState(project: Pick<Project, 'id'>): DemoState {
+  return isDefaultProject(project) ? createInitialState() : createEmptyState()
 }
 
 export function loadState(project: Project): { state: DemoState; status: StorageStatus } {
   let raw: string | null
   try {
-    raw = read(stateKey(project.id)) ?? (project.isDemo ? read(LEGACY_STATE_KEY) : null)
+    raw = read(stateKey(project.id)) ?? (isDefaultProject(project) ? read(LEGACY_STATE_KEY) : null)
   } catch {
     return { state: freshState(project), status: 'unavailable' }
   }
@@ -79,7 +80,7 @@ export function loadState(project: Project): { state: DemoState; status: Storage
 
 /** Demo data saved before projects existed has no reference date; give it the demo's date. */
 export function normalizeState(project: Project, state: DemoState): DemoState {
-  if (project.isDemo && !state.referenceDate) return { ...state, referenceDate: createInitialState().referenceDate }
+  if (isDefaultProject(project) && !state.referenceDate) return { ...state, referenceDate: createInitialState().referenceDate }
   return state
 }
 

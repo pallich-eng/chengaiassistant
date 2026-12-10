@@ -13,8 +13,8 @@ export function StorageNotice() {
   if (storageStatus === 'ok' || dismissed === storageStatus) return null
   const message =
     storageStatus === 'unavailable'
-      ? 'Browser storage is unavailable. Demo changes and saved reports will be lost when you reload this page.'
-      : 'Saved demo data could not be read and was replaced with fresh sample data.'
+      ? 'Browser storage is unavailable. Changes and saved reports will be lost when you reload this page.'
+      : 'Saved project data could not be read and was replaced with fresh data.'
   return (
     <div
       role="status"
