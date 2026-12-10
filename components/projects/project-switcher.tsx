@@ -12,7 +12,6 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { ProjectForm } from '@/components/projects/project-form'
-import { EditProjectDialog } from '@/components/projects/edit-project-dialog'
 import { useDemoStore } from '@/components/demo-store'
 import { usePreferences } from '@/components/preferences'
 import { formatDemoDate } from '@/lib/format'
@@ -27,7 +26,7 @@ export function projectSubtitle(project: Project, language: 'en' | 'uk'): string
     .join(' · ')
 }
 
-/** Sidebar block: the list of vessel projects (the open one highlighted), a new-project button and the project overview. */
+/** Sidebar block: the list of vessel projects (the open one highlighted), a new-project button and the project overview (where projects are edited). */
 export function ProjectSwitcher({ onNavigate }: { onNavigate?: () => void }) {
   const { projects, activeProject, selectProject } = useDemoStore()
   const { language } = usePreferences()
@@ -57,7 +56,7 @@ export function ProjectSwitcher({ onNavigate }: { onNavigate?: () => void }) {
         {projects.map((p) => {
           const active = p.id === activeProject?.id
           return (
-            <li key={p.id} className="group flex items-stretch gap-0.5">
+            <li key={p.id}>
               <button
                 type="button"
                 aria-current={active ? 'true' : undefined}
@@ -66,7 +65,7 @@ export function ProjectSwitcher({ onNavigate }: { onNavigate?: () => void }) {
                   onNavigate?.()
                 }}
                 className={cn(
-                  'flex min-w-0 flex-1 flex-col rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-sidebar-ring',
+                  'flex w-full min-w-0 flex-col rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-sidebar-ring',
                   active
                     ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm'
                     : 'text-sidebar-foreground/85 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground',
@@ -75,13 +74,6 @@ export function ProjectSwitcher({ onNavigate }: { onNavigate?: () => void }) {
                 <span className={cn('truncate text-sm', active && 'font-semibold')}>{p.vesselName}</span>
                 <span className="truncate text-xs text-sidebar-foreground/65">{projectSubtitle(p, language)}</span>
               </button>
-              <EditProjectDialog
-                project={p}
-                className={cn(
-                  'inline-flex w-7 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/70 transition-opacity hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:opacity-100',
-                  active ? 'opacity-100' : 'opacity-60 group-hover:opacity-100',
-                )}
-              />
             </li>
           )
         })}
