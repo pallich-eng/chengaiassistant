@@ -1,7 +1,7 @@
-import { FileBarChart, CalendarDays } from 'lucide-react'
+import { FileBarChart, CalendarDays, Ship } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PERIODS } from '@/lib/issues'
-import { DEMO_REFERENCE_DATE } from '@/lib/sample-data'
+import { useDemoStore } from '@/components/demo-store'
 import { formatDemoDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { usePreferences } from '@/components/preferences'
@@ -9,15 +9,18 @@ import { t } from '@/lib/i18n'
 import type { PeriodKey } from '@/lib/types'
 
 export function OverviewHeader({
+  referenceDate,
   period,
   onPeriodChange,
   onGenerateRecap,
 }: {
+  referenceDate: string
   period: PeriodKey
   onPeriodChange: (p: PeriodKey) => void
   onGenerateRecap: () => void
 }) {
   const { language } = usePreferences()
+  const { activeProject } = useDemoStore()
   return (
     // The photo is decorative; the gradient keeps the white text readable in both themes.
     <header
@@ -36,9 +39,17 @@ export function OverviewHeader({
           <p className="text-base text-white/90 text-pretty">
             {t(language, 'Open issues, recent changes, and actions requiring your attention.')}
           </p>
+          {activeProject && (
+            <p className="flex items-center gap-1.5 text-sm font-medium text-white">
+              <Ship className="size-4" aria-hidden="true" />
+              {activeProject.isDemo ? t(language, activeProject.vesselName) : activeProject.vesselName}
+              {' · '}
+              {activeProject.isDemo ? t(language, activeProject.company) : activeProject.company}
+            </p>
+          )}
           <p className="flex items-center gap-1.5 text-sm text-white/85">
             <CalendarDays className="size-4" aria-hidden="true" />
-            {t(language, 'Demo data as of')} {formatDemoDate(DEMO_REFERENCE_DATE)}
+            {t(language, 'Data as of')} {formatDemoDate(referenceDate)}
           </p>
         </div>
         <Button

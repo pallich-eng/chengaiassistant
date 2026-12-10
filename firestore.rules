@@ -1,10 +1,22 @@
 rules_version = '2';
 
 // Prototype rules: there is no sign-in yet, so anyone who knows the project config
-// can read and write the workspaces collection. Everything else is closed.
+// can read and write projects and their data. Everything else is closed.
 // Next step: add Firebase Authentication and allow access only to signed-in crew.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // One document per vessel project: vessel name, company, start date.
+    match /projects/{projectId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.id == projectId
+                            && request.resource.data.vesselName is string
+                            && request.resource.data.vesselName.size() <= 80
+                            && request.resource.data.company is string
+                            && request.resource.data.company.size() <= 80
+                            && request.resource.data.startDate is string;
+    }
+
+    // The data of each project (issues, sources, reports) and its uploaded files.
     match /workspaces/{workspaceId} {
       allow read: if true;
       allow write: if request.resource.data.version == 1
