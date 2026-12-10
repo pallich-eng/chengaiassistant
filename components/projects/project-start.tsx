@@ -1,13 +1,12 @@
 'use client'
 
-import { ChevronRight, FlaskConical, Ship } from 'lucide-react'
+import { ChevronRight, Ship } from 'lucide-react'
 import { ProjectForm } from '@/components/projects/project-form'
 import { EditProjectDialog } from '@/components/projects/edit-project-dialog'
 import { SeaWaves } from '@/components/sea-waves'
-import { projectCompany, projectName } from '@/components/projects/project-switcher'
+import { projectSubtitle } from '@/components/projects/project-switcher'
 import { useDemoStore } from '@/components/demo-store'
 import { usePreferences } from '@/components/preferences'
-import { formatDemoDate } from '@/lib/format'
 import { t } from '@/lib/i18n'
 
 /** Start screen: shown when no project is open. Lists projects and creates a new one. */
@@ -40,26 +39,19 @@ export function ProjectStart() {
                   onClick={() => selectProject(p.id)}
                   className="flex w-full items-center gap-3 rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                  {p.isDemo ? (
-                    <FlaskConical className="size-5 shrink-0 text-status-waiting" aria-hidden="true" />
-                  ) : (
-                    <Ship className="size-5 shrink-0 text-primary" aria-hidden="true" />
-                  )}
+                  <Ship className="size-5 shrink-0 text-primary" aria-hidden="true" />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-medium">{projectName(p, language)}</span>
+                    <span className="truncate font-medium">{p.vesselName}</span>
                     <span className="truncate text-sm text-muted-foreground">
-                      {projectCompany(p, language)}
-                      {!p.isDemo && ` · ${t(language, 'Started')} ${formatDemoDate(p.startDate)}`}
+                      {projectSubtitle(p, language)}
                     </span>
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </button>
-                {!p.isDemo && (
-                  <EditProjectDialog
-                    project={p}
-                    className="inline-flex w-10 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  />
-                )}
+                <EditProjectDialog
+                  project={p}
+                  className="inline-flex w-10 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                />
               </li>
             ))}
           </ul>

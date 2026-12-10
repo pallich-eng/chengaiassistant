@@ -5,7 +5,6 @@ import { Menu } from 'lucide-react'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { SidebarContent } from '@/components/sidebar-content'
-import { DemoBadge } from '@/components/demo-badge'
 import { StorageNotice } from '@/components/storage-notice'
 import { ProjectStart } from '@/components/projects/project-start'
 import { useDemoStore } from '@/components/demo-store'
@@ -15,7 +14,7 @@ import { t } from '@/lib/i18n'
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const { ready, activeProject, state } = useDemoStore()
+  const { showProjectList, state } = useDemoStore()
   const { language } = usePreferences()
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
@@ -36,7 +35,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <DisplayControls compact />
-          {activeProject?.isDemo && <DemoBadge className="hidden sm:inline-flex" />}
         </div>
       </header>
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -48,7 +46,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </Sheet>
       <main className="min-w-0 px-3 py-5 sm:px-6 sm:py-6 lg:px-10 lg:py-8">
         <StorageNotice />
-        {ready && !activeProject ? (
+        {showProjectList ? (
           <ProjectStart />
         ) : state ? (
           children

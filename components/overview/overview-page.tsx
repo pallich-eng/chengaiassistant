@@ -87,7 +87,7 @@ export function OverviewPage() {
           </h2>
           <p className="text-sm text-muted-foreground">
             {period === 'all'
-              ? t(language, 'All issues in the demo dataset.')
+              ? t(language, 'All issues in this project.')
               : `${t(language, 'Open issues, plus issues with source events in')} ${range.rangeLabel}.`}
           </p>
         </div>

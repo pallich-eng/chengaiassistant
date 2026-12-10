@@ -50,9 +50,8 @@ export function OverviewHeader({
           {activeProject && (
             <p className="flex items-center gap-1.5 text-sm font-medium text-white">
               <Ship className="size-4" aria-hidden="true" />
-              {activeProject.isDemo ? t(language, activeProject.vesselName) : activeProject.vesselName}
-              {' · '}
-              {activeProject.isDemo ? t(language, activeProject.company) : activeProject.company}
+              {activeProject.vesselName}
+              {activeProject.company && ` · ${activeProject.company}`}
             </p>
           )}
           <p className="flex items-center gap-1.5 text-sm text-white/85">

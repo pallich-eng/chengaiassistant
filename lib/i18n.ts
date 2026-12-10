@@ -40,7 +40,7 @@ const uk: Record<string, string> = {
   'Filter applied · click to clear': 'Фільтр увімкнено · натисніть, щоб скасувати',
   Issues: 'Робочі питання',
   'Open issues, plus issues with source events in': 'Відкриті питання, а також питання з подіями у джерелах за період',
-  'All issues in the demo dataset.': 'Усі питання з набору демоданих.',
+  'All issues in this project.': 'Усі питання цього проєкту.',
   Search: 'Пошук',
   Status: 'Статус',
   Attention: 'Увага',
@@ -137,15 +137,15 @@ const uk: Record<string, string> = {
   'Demo data reset to the original sample data.': 'Демодані скинуто до початкового стану.',
   'Save to History': 'Зберегти в історію',
   'Saved to History': 'Збережено в історії',
-  'Deterministic summary of the structured demo data for the selected period.':
-    'Підсумок демоданих за вибраний період, сформований за визначеними правилами.',
+  'Deterministic summary of the structured project data for the selected period.':
+    'Підсумок даних проєкту за вибраний період, сформований за визначеними правилами.',
   'This report is already saved in Report History.': 'Цей звіт уже збережено в історії.',
   'Report saved to Report History.': 'Звіт збережено в історії.',
   'User clarification': 'Уточнення користувача',
-  'Browser storage is unavailable. Demo changes and saved reports will be lost when you reload this page.':
-    'Сховище браузера недоступне. Зміни демо та збережені звіти буде втрачено після перезавантаження сторінки.',
-  'Saved demo data could not be read and was replaced with fresh sample data.':
-    'Не вдалося прочитати збережені демодані, тому відновлено початкові тестові дані.',
+  'Browser storage is unavailable. Changes and saved reports will be lost when you reload this page.':
+    'Сховище браузера недоступне. Зміни та збережені звіти буде втрачено після перезавантаження сторінки.',
+  'Saved project data could not be read and was replaced with fresh data.':
+    'Не вдалося прочитати збережені дані проєкту, тому їх скинуто.',
   'Changes During This Period': 'Зміни за період',
   'Still Open': 'Залишається відкритим',
   'Awaiting My Reply': 'Очікує моєї відповіді',
