@@ -1,7 +1,9 @@
 'use client'
 
 import { ChevronRight, FlaskConical, Ship } from 'lucide-react'
-import { NewProjectForm } from '@/components/projects/new-project-form'
+import { ProjectForm } from '@/components/projects/project-form'
+import { EditProjectDialog } from '@/components/projects/edit-project-dialog'
+import { SeaWaves } from '@/components/sea-waves'
 import { projectCompany, projectName } from '@/components/projects/project-switcher'
 import { useDemoStore } from '@/components/demo-store'
 import { usePreferences } from '@/components/preferences'
@@ -13,7 +15,8 @@ export function ProjectStart() {
   const { projects, selectProject } = useDemoStore()
   const { language } = usePreferences()
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-8">
+    <div className="relative mx-auto flex max-w-4xl flex-col gap-8 pb-28">
+      <SeaWaves color="#1e88c8" className="-z-10 rounded-b-2xl" />
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{t(language, 'Projects')}</h1>
         <p className="text-base text-muted-foreground">
@@ -31,7 +34,7 @@ export function ProjectStart() {
           </h2>
           <ul className="flex flex-col gap-2">
             {projects.map((p) => (
-              <li key={p.id}>
+              <li key={p.id} className="flex items-stretch gap-1">
                 <button
                   type="button"
                   onClick={() => selectProject(p.id)}
@@ -51,6 +54,12 @@ export function ProjectStart() {
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </button>
+                {!p.isDemo && (
+                  <EditProjectDialog
+                    project={p}
+                    className="inline-flex w-10 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  />
+                )}
               </li>
             ))}
           </ul>
@@ -59,7 +68,7 @@ export function ProjectStart() {
           <h2 id="new-project" className="text-lg font-semibold">
             {t(language, 'New project')}
           </h2>
-          <NewProjectForm idPrefix="start-project" />
+          <ProjectForm idPrefix="start-project" />
         </section>
       </div>
     </div>

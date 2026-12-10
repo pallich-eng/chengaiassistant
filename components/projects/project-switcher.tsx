@@ -11,7 +11,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
-import { NewProjectForm } from '@/components/projects/new-project-form'
+import { ProjectForm } from '@/components/projects/project-form'
+import { EditProjectDialog } from '@/components/projects/edit-project-dialog'
 import { useDemoStore } from '@/components/demo-store'
 import { usePreferences } from '@/components/preferences'
 import { t } from '@/lib/i18n'
@@ -70,7 +71,7 @@ export function ProjectSwitcher({ onNavigate }: { onNavigate?: () => void }) {
             <Plus aria-hidden="true" />
             {t(language, 'New project')}
           </DialogTrigger>
-          <DialogContent className="p-6 sm:max-w-md">
+          <DialogContent className="max-h-[90dvh] overflow-y-auto p-6 sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="text-lg">{t(language, 'New project')}</DialogTitle>
               <DialogDescription className="text-base">
@@ -80,15 +81,21 @@ export function ProjectSwitcher({ onNavigate }: { onNavigate?: () => void }) {
                 )}
               </DialogDescription>
             </DialogHeader>
-            <NewProjectForm
+            <ProjectForm
               idPrefix="dialog-project"
-              onCreated={() => {
+              onDone={() => {
                 setDialogOpen(false)
                 onNavigate?.()
               }}
             />
           </DialogContent>
         </Dialog>
+        {activeProject && !activeProject.isDemo && (
+          <EditProjectDialog
+            project={activeProject}
+            className="inline-flex h-8 items-center rounded-md px-2 text-sidebar-foreground/90 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+          />
+        )}
         <Button
           variant="ghost"
           className="h-8 gap-1.5 px-2 text-sm text-sidebar-foreground/90 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"

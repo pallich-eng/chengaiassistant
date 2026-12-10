@@ -2,6 +2,8 @@ import { FileBarChart, CalendarDays, Ship } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PERIODS } from '@/lib/issues'
 import { useDemoStore } from '@/components/demo-store'
+import { useProjectPhoto } from '@/components/projects/use-project-photo'
+import { SeaWaves } from '@/components/sea-waves'
 import { formatDemoDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { usePreferences } from '@/components/preferences'
@@ -21,12 +23,18 @@ export function OverviewHeader({
 }) {
   const { language } = usePreferences()
   const { activeProject } = useDemoStore()
+  const photo = useProjectPhoto(activeProject)
   return (
     // The photo is decorative; the gradient keeps the white text readable in both themes.
     <header
       className="relative isolate flex min-h-[26rem] flex-col justify-between gap-6 overflow-hidden rounded-2xl bg-slate-900 bg-cover bg-[center_30%] p-4 text-white sm:p-6 lg:min-h-[28rem]"
-      style={{ backgroundImage: "url('/vessel-header-hq.jpg')" }}
+      style={{
+        backgroundImage: photo
+          ? `url("${photo}")`
+          : 'linear-gradient(160deg, #0b1d3a 0%, #12406b 55%, #1d6a8f 100%)',
+      }}
     >
+      <SeaWaves className="-z-10" />
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-linear-to-b from-slate-950/75 via-slate-950/5 to-slate-950/20"

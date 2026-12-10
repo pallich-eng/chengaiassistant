@@ -155,4 +155,6 @@ export interface Project {
   createdAt: string
   /** The built-in sample project with demo data. */
   isDemo?: boolean
+  /** Set when the vessel photo was last changed; absent when the project has no photo. */
+  photoUpdatedAt?: string
 }

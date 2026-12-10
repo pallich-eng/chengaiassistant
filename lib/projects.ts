@@ -4,7 +4,7 @@ import type { Project } from './types'
 /** The built-in sample project. It keeps the data the site had before projects existed. */
 export const DEMO_PROJECT: Project = {
   id: WORKSPACE_ID,
-  vesselName: 'Demo vessel',
+  vesselName: 'Telford 31',
   company: 'Sample data',
   startDate: '2026-04-01',
   createdAt: '2026-04-01T00:00:00.000Z',

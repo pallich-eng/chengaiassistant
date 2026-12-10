@@ -18,6 +18,8 @@ import {
   deleteCloudUpload,
   loadCloudState,
   resetCloud,
+  deleteCloudPhoto,
+  saveCloudPhoto,
   saveCloudProject,
   saveCloudState,
   saveCloudUpload,
@@ -26,6 +28,7 @@ import {
   subscribeProjects,
 } from '@/lib/cloud-storage'
 import { DEMO_PROJECT, makeProjectId, mergeProjects } from '@/lib/projects'
+import { removeLocalPhoto, saveLocalPhoto } from '@/lib/photos'
 import { getEffectiveStatus } from '@/lib/issues'
 import type { DemoState, GeneratedReport, IssueStatus, Project, UploadedFile } from '@/lib/types'
 
@@ -41,6 +44,8 @@ export interface NewProjectInput {
   vesselName: string
   company: string
   startDate: string
+  /** New photo as a JPEG data URL; null removes the photo; undefined leaves it as it is. */
+  photo?: string | null
 }
 
 interface DemoStoreValue {
@@ -50,6 +55,7 @@ interface DemoStoreValue {
   activeProject: Project | null
   selectProject: (id: string | null) => void
   createProject: (input: NewProjectInput) => Project
+  updateProject: (id: string, input: NewProjectInput) => void
   /** Data of the active project; null while loading or when no project is open. */
   state: DemoState | null
   storageStatus: StorageStatus
@@ -221,27 +227,59 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
     setActiveProjectId(id)
   }, [])
 
+  /** Saves a project record here and in the cloud, and its photo when one is given. */
+  const storeProject = useCallback((project: Project, photo: string | null | undefined): Project => {
+    let next = project
+    if (photo === null) {
+      next = { ...project }
+      delete next.photoUpdatedAt
+      removeLocalPhoto(project.id)
+      if (isFirebaseConfigured) deleteCloudPhoto(project.id).catch((e) => console.error('Could not delete photo', e))
+    } else if (typeof photo === 'string') {
+      const version = new Date().toISOString()
+      next = { ...project, photoUpdatedAt: version }
+      saveLocalPhoto(project.id, version, photo)
+      if (isFirebaseConfigured) saveCloudPhoto(project.id, photo).catch((e) => console.error('Could not save photo', e))
+    }
+    setProjects((prev) => {
+      const merged = mergeProjects(prev, [next])
+      saveProjects(merged.filter((p) => !p.isDemo))
+      return merged
+    })
+    if (isFirebaseConfigured) {
+      saveCloudProject(next).catch((error) => console.error('Could not save project to Firebase', error))
+    }
+    return next
+  }, [])
+
   const createProject = useCallback(
     (input: NewProjectInput): Project => {
-      const project: Project = {
-        id: makeProjectId(input.vesselName),
-        vesselName: input.vesselName.trim(),
-        company: input.company.trim(),
-        startDate: input.startDate,
-        createdAt: new Date().toISOString(),
-      }
-      setProjects((prev) => {
-        const merged = mergeProjects(prev, [project])
-        saveProjects(merged.filter((p) => !p.isDemo))
-        return merged
-      })
-      if (isFirebaseConfigured) {
-        saveCloudProject(project).catch((error) => console.error('Could not save project to Firebase', error))
-      }
+      const project = storeProject(
+        {
+          id: makeProjectId(input.vesselName),
+          vesselName: input.vesselName.trim(),
+          company: input.company.trim(),
+          startDate: input.startDate,
+          createdAt: new Date().toISOString(),
+        },
+        input.photo,
+      )
       selectProject(project.id)
       return project
     },
-    [selectProject],
+    [selectProject, storeProject],
+  )
+
+  const updateProject = useCallback(
+    (id: string, input: NewProjectInput) => {
+      const existing = projectsRef.current.find((p) => p.id === id)
+      if (!existing || existing.isDemo) return
+      storeProject(
+        { ...existing, vesselName: input.vesselName.trim(), company: input.company.trim(), startDate: input.startDate },
+        input.photo,
+      )
+    },
+    [storeProject],
   )
 
   const commit = useCallback((updater: (prev: DemoState) => DemoState) => {
@@ -365,6 +403,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       activeProject,
       selectProject,
       createProject,
+      updateProject,
       state,
       storageStatus,
       cloudStatus,
@@ -375,7 +414,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       addUpload,
       removeUpload,
     }),
-    [ready, projects, activeProject, selectProject, createProject, state, storageStatus, cloudStatus, addClarification, saveReport, resetDemo, uploads, addUpload, removeUpload],
+    [ready, projects, activeProject, selectProject, createProject, updateProject, state, storageStatus, cloudStatus, addClarification, saveReport, resetDemo, uploads, addUpload, removeUpload],
   )
 
   return <DemoStoreContext.Provider value={value}>{children}</DemoStoreContext.Provider>
