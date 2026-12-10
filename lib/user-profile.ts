@@ -25,10 +25,11 @@ export async function syncUserProfile(user: User): Promise<UserProfile> {
   const db = getDb()
   const base = {
     uid: user.uid,
-    displayName: (user.displayName ?? '').slice(0, 120),
-    email: (user.email ?? '').slice(0, 200),
-    photoURL: (user.photoURL ?? '').slice(0, 1000),
-    provider: user.providerData[0]?.providerId ?? 'google.com',
+    displayName: (user.displayName ?? user.providerData[0]?.displayName ?? '').slice(0, 120),
+    email: user.email ?? '',
+    photoURL: (user.photoURL ?? user.providerData[0]?.photoURL ?? '').slice(0, 1000),
+    // All sign-in methods linked to this account, e.g. "google.com,github.com".
+    provider: user.providerData.map((p) => p.providerId).join(',') || 'unknown',
   }
   const fallback: UserProfile = {
     ...base,
