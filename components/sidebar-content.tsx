@@ -11,6 +11,7 @@ import { ProjectSwitcher } from '@/components/projects/project-switcher'
 import { useDemoStore } from '@/components/demo-store'
 import { AboutConnectionDialog } from '@/components/about-connection-dialog'
 import { CloudStatusIndicator } from '@/components/cloud-status'
+import { UserMenu } from '@/components/auth/user-menu'
 
 const NAV = [
   { href: '/', key: 'Overview', Icon: LayoutDashboard },
@@ -61,7 +62,8 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </p>
         <AboutConnectionDialog />
       </div>
-      <div className="mt-auto border-t border-sidebar-border pt-4">
+      <div className="mt-auto flex flex-col gap-3 border-t border-sidebar-border pt-4">
+        <UserMenu />
         <DisplayControls />
       </div>
     </div>

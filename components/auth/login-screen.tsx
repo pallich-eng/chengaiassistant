@@ -1,0 +1,67 @@
+'use client'
+
+import { Cloud, LockKeyhole, Ship, Smartphone } from 'lucide-react'
+import { SeaWaves } from '@/components/sea-waves'
+import { DisplayControls } from '@/components/display-controls'
+import { GoogleSignInButton } from '@/components/auth/google-button'
+import { useAuth } from '@/components/auth/auth-provider'
+import { usePreferences } from '@/components/preferences'
+import { t } from '@/lib/i18n'
+
+const POINTS = [
+  { Icon: Cloud, key: 'Your vessel projects are kept in the cloud and synced between devices.' },
+  { Icon: Smartphone, key: 'Stay signed in after reloading the page, on the PC and on the phone.' },
+  { Icon: LockKeyhole, key: 'Data is available only to signed-in users. Your profile is visible only to you.' },
+]
+
+/** Shown instead of the app until the user signs in with Google. */
+export function LoginScreen() {
+  const { signInWithGoogle, signingIn, error } = useAuth()
+  const { language } = usePreferences()
+  return (
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-sidebar text-sidebar-foreground">
+      <div className="flex justify-end p-3 sm:p-4">
+        <div className="rounded-lg bg-sidebar-accent/40 px-2 py-1 backdrop-blur">
+          <DisplayControls compact />
+        </div>
+      </div>
+      <main className="relative z-10 flex flex-1 items-center justify-center px-4 pb-32 pt-4">
+        <div className="w-full max-w-md rounded-2xl border bg-card p-6 text-card-foreground shadow-2xl sm:p-8">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <span className="flex size-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg">
+              <Ship className="size-8" aria-hidden="true" />
+            </span>
+            <h1 className="text-2xl font-semibold tracking-tight">Chief Engineers Assistant</h1>
+            <p className="text-base text-muted-foreground">
+              {t(language, 'Sign in to open your vessel projects, issues and reports.')}
+            </p>
+          </div>
+          <div className="mt-6 flex flex-col gap-3">
+            <GoogleSignInButton
+              label={t(language, signingIn ? 'Opening Google…' : 'Sign in with Google')}
+              busy={signingIn}
+              onClick={signInWithGoogle}
+            />
+            {error && (
+              <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-center text-sm text-destructive">
+                {t(language, error)}
+              </p>
+            )}
+          </div>
+          <ul className="mt-6 flex flex-col gap-3 border-t pt-5">
+            {POINTS.map(({ Icon, key }) => (
+              <li key={key} className="flex items-start gap-3 text-sm text-muted-foreground">
+                <Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>{t(language, key)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 text-center text-xs text-muted-foreground">
+            {t(language, 'We only receive your name, email and profile photo from Google. Your password stays with Google.')}
+          </p>
+        </div>
+      </main>
+      <SeaWaves color="#1e88c8" />
+    </div>
+  )
+}

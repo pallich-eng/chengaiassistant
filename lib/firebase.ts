@@ -1,4 +1,13 @@
-import { getApp, getApps, initializeApp, type FirebaseOptions } from 'firebase/app'
+import { getApp, getApps, initializeApp, type FirebaseApp, type FirebaseOptions } from 'firebase/app'
+import {
+  browserLocalPersistence,
+  browserPopupRedirectResolver,
+  connectAuthEmulator,
+  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  type Auth,
+} from 'firebase/auth'
 import {
   connectFirestoreEmulator,
   getFirestore,
@@ -30,22 +39,55 @@ export const isFirebaseConfigured = Boolean(
 )
 
 let db: Firestore | null = null
+let auth: Auth | null = null
+
+function app(): FirebaseApp {
+  return getApps().length ? getApp() : initializeApp(firebaseConfig)
+}
+
+/**
+ * Returns Firebase Authentication, or null when Firebase is not configured. Browser only.
+ * The signed-in user is kept in IndexedDB (localStorage as a fallback), so the session
+ * survives page reloads and browser restarts until the user signs out.
+ */
+export function getFirebaseAuth(): Auth | null {
+  if (!isFirebaseConfigured || typeof window === 'undefined') return null
+  if (auth) return auth
+  try {
+    auth = initializeAuth(app(), {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+      popupRedirectResolver: browserPopupRedirectResolver,
+    })
+  } catch {
+    // Already initialized (e.g. hot reload).
+    auth = getAuth(app())
+  }
+  // Optional local Auth emulator for development, e.g. "localhost:9099".
+  const emulator = process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST
+  if (emulator) {
+    try {
+      connectAuthEmulator(auth, `http://${emulator}`, { disableWarnings: true })
+    } catch {
+      // already connected
+    }
+  }
+  return auth
+}
 
 /** Returns the Firestore instance, or null when Firebase is not configured. Browser only. */
 export function getDb(): Firestore | null {
   if (!isFirebaseConfigured || typeof window === 'undefined') return null
   if (db) return db
-  const app = getApps().length ? getApp() : initializeApp(firebaseConfig)
   try {
     // Offline cache in IndexedDB: the app keeps working with a slow or lost
     // satellite link and Firestore syncs queued changes when the link returns.
-    db = initializeFirestore(app, {
+    db = initializeFirestore(app(), {
       ignoreUndefinedProperties: true,
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
     })
   } catch {
     // Already initialized (e.g. hot reload) or IndexedDB unavailable.
-    db = getFirestore(app)
+    db = getFirestore(app())
   }
   // Optional local Firestore emulator for development, e.g. "localhost:8080".
   const emulator = process.env.NEXT_PUBLIC_FIRESTORE_EMULATOR_HOST

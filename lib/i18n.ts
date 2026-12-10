@@ -163,6 +163,35 @@ const uk: Record<string, string> = {
   'On Hold': 'Призупинено',
   Completed: 'Завершено',
   Unknown: 'Не визначено',
+  // Google sign-in
+  'Sign in with Google': 'Увійти через Google',
+  'Opening Google…': 'Відкриваємо Google…',
+  'Checking sign-in…': 'Перевіряємо вхід…',
+  'Sign in to open your vessel projects, issues and reports.':
+    'Увійдіть, щоб відкрити проєкти суден, робочі питання та звіти.',
+  'Your vessel projects are kept in the cloud and synced between devices.':
+    'Проєкти суден зберігаються в хмарі й синхронізуються між пристроями.',
+  'Stay signed in after reloading the page, on the PC and on the phone.':
+    'Вхід зберігається після оновлення сторінки, на комп’ютері й на телефоні.',
+  'Data is available only to signed-in users. Your profile is visible only to you.':
+    'Дані доступні лише користувачам, які увійшли. Ваш профіль бачите тільки ви.',
+  'We only receive your name, email and profile photo from Google. Your password stays with Google.':
+    'Від Google ми отримуємо лише ім’я, email і фото профілю. Пароль залишається в Google.',
+  'No connection to Google. Check the internet and try again.':
+    'Немає зв’язку з Google. Перевірте інтернет і спробуйте ще раз.',
+  'Sign-in is not allowed on this website address.': 'Вхід з цієї адреси сайту не дозволено.',
+  'Google sign-in is not enabled for this app yet.': 'Вхід через Google для цього застосунку ще не ввімкнено.',
+  'Too many attempts. Please wait a minute and try again.': 'Забагато спроб. Зачекайте хвилину і спробуйте ще раз.',
+  'Could not sign in with Google. Please try again.': 'Не вдалося увійти через Google. Спробуйте ще раз.',
+  'My account': 'Мій акаунт',
+  'Signed in with Google': 'Вхід виконано через Google',
+  Email: 'Email',
+  'Last sign-in': 'Останній вхід',
+  'Account created': 'Акаунт створено',
+  'Your profile is stored in Firebase and is visible only to you.':
+    'Ваш профіль зберігається у Firebase, і бачите його тільки ви.',
+  Close: 'Закрити',
+  'Sign out': 'Вийти',
 }
 
 export function t(language: Language, key: string): string {
