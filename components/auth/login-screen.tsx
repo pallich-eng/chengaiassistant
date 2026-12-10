@@ -78,7 +78,7 @@ export function LoginScreen() {
           </p>
         </div>
       </main>
-      <SeaWaves color="#1e88c8" />
+      <SeaWaves />
     </div>
   )
 }

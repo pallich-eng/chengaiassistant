@@ -61,7 +61,7 @@ export const viewport: Viewport = { colorScheme: 'light dark', themeColor: '#1c2
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
+    <html lang="en" className={`dark ${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body className="antialiased">
         <PreferencesProvider>
           <AuthProvider>

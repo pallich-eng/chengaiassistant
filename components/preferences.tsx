@@ -21,7 +21,8 @@ const Context = createContext<PreferencesValue | null>(null)
 
 export function PreferencesProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>('en')
-  const [theme, setTheme] = useState<Theme>('light')
+  // Dark theme by default on the first visit; a saved choice wins.
+  const [theme, setTheme] = useState<Theme>('dark')
   const [favoriteIds, setFavoriteIds] = useState<string[]>([])
   const [ready, setReady] = useState(false)
 
