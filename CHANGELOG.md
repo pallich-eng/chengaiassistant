@@ -3,6 +3,17 @@
 Сайт: https://chengaiassistant.vercel.app
 Нові записи додаються зверху.
 
+## 2026-12-10 — Вхід з телефона
+
+- Виправлено помилку входу з телефона «Unable to process request due to missing initial state».
+  Причина: сторінка входу Firebase працювала на іншому домені (`firebaseapp.com`), і телефонні браузери
+  ізолюють її сховище від сайту.
+- Тепер службові сторінки входу відкриваються через адресу самого сайту
+  (`https://chengaiassistant.vercel.app/__/auth/...`, переадресація в `next.config.mjs`), а `authDomain`
+  на робочому сайті дорівнює його власному домену.
+- У Google Cloud (OAuth-клієнт) і в GitHub OAuth App додано адресу повернення
+  `https://chengaiassistant.vercel.app/__/auth/handler`.
+
 ## 2026-12-10 — Темна тема і Telford 31 за замовчуванням, різнокольорові хвилі
 
 - При **першому відвідуванні** сайт відкривається в **темній темі** і одразу з проєктом **Telford 31**.

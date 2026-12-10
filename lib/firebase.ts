@@ -22,9 +22,23 @@ import {
  * NEXT_PUBLIC_* values are inlined into the browser bundle at build time;
  * the Firebase web config is not secret, access is controlled by Firestore security rules.
  */
+/** Sites that proxy /__/auth/* to Firebase (next.config.mjs rewrites) and are set up as OAuth redirect URIs. */
+const SELF_HOSTED_AUTH_DOMAINS = ['chengaiassistant.vercel.app']
+
+/**
+ * On the production site the sign-in helper runs on the site's own domain, so the sign-in state is not
+ * lost on phones that partition third-party storage ("missing initial state"). Elsewhere: firebaseapp.com.
+ */
+function authDomain(): string | undefined {
+  if (typeof window !== 'undefined' && SELF_HOSTED_AUTH_DOMAINS.includes(window.location.hostname)) {
+    return window.location.host
+  }
+  return process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+}
+
 const firebaseConfig: FirebaseOptions = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  authDomain: authDomain(),
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
   storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
