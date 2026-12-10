@@ -13,7 +13,7 @@ export const UPLOAD_NOTICE =
   'TXT only in this prototype. Use fictional or approved anonymized content. File contents are not sent to a server.'
 
 export function TxtUpload() {
-  const { uploads, addUpload, removeUpload } = useDemoStore()
+  const { uploads, addUpload, removeUpload, cloudStatus } = useDemoStore()
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [notices, setNotices] = useState<Notice[]>([])
@@ -45,8 +45,10 @@ export function TxtUpload() {
           Upload TXT file
         </h2>
         <p className="text-sm text-muted-foreground">
-          Uploaded files are previewed in this browser and kept in memory for this session only. They are not
-          analyzed and are not included in reports.
+          {cloudStatus === 'synced'
+            ? 'Uploaded files are saved in the Firebase cloud database and are available on every device.'
+            : 'Uploaded files are previewed in this browser and kept in memory for this session only.'}{' '}
+          They are not analyzed and are not included in reports.
         </p>
       </div>
 

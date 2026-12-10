@@ -1,7 +1,17 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { clearState, loadState, saveState, type StorageStatus } from '@/lib/storage'
+import { isFirebaseConfigured } from '@/lib/firebase'
+import {
+  deleteCloudUpload,
+  loadCloudState,
+  resetCloud,
+  saveCloudState,
+  saveCloudUpload,
+  subscribeCloudState,
+  subscribeCloudUploads,
+} from '@/lib/cloud-storage'
 import { createInitialState } from '@/lib/sample-data'
 import { getEffectiveStatus } from '@/lib/issues'
 import type { DemoState, GeneratedReport, IssueStatus, UploadedFile } from '@/lib/types'
@@ -11,9 +21,13 @@ export type UploadResult =
   | { kind: 'duplicate'; existing: UploadedFile }
   | { kind: 'rejected'; message: string }
 
+/** off: Firebase not configured, data stays in this browser only. */
+export type CloudStatus = 'off' | 'connecting' | 'synced' | 'error'
+
 interface DemoStoreValue {
   state: DemoState | null
   storageStatus: StorageStatus
+  cloudStatus: CloudStatus
   addClarification: (issueId: string, newStatus: IssueStatus, explanation: string) => void
   saveReport: (report: GeneratedReport) => 'saved' | 'duplicate'
   resetDemo: () => void
@@ -24,7 +38,8 @@ interface DemoStoreValue {
 
 const DemoStoreContext = createContext<DemoStoreValue | null>(null)
 
-const MAX_UPLOAD_BYTES = 1024 * 1024
+// Just under the 1 MiB Firestore document limit, so an upload always fits in one document.
+const MAX_UPLOAD_BYTES = 1_000_000
 
 function makeId(prefix: string) {
   const random =
@@ -51,14 +66,68 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<DemoState | null>(null)
   const [storageStatus, setStorageStatus] = useState<StorageStatus>('ok')
   const [uploads, setUploads] = useState<UploadedFile[]>([])
+  const [cloudStatus, setCloudStatus] = useState<CloudStatus>(isFirebaseConfigured ? 'connecting' : 'off')
+  // True while the cloud copy is loaded and changes should be written to Firestore.
+  const cloudReady = useRef(false)
+  // Set by local edits so that only they (not updates from other devices) are written back.
+  const pendingCloudSave = useRef(false)
 
   useEffect(() => {
     const loaded = loadState()
     setState(loaded.state)
     setStorageStatus(loaded.status)
+    if (!isFirebaseConfigured) return
+
+    let cancelled = false
+    const unsubscribers: Array<() => void> = []
+    ;(async () => {
+      try {
+        const cloud = await loadCloudState()
+        if (cancelled) return
+        if (cloud) {
+          setState(cloud)
+          saveState(cloud) // keep a local backup copy
+        } else {
+          // First run with Firebase: move the data this browser already has to the cloud.
+          await saveCloudState(loaded.state)
+        }
+        if (cancelled) return
+        cloudReady.current = true
+        setCloudStatus('synced')
+        const onError = () => setCloudStatus('error')
+        unsubscribers.push(
+          subscribeCloudState((next) => {
+            setState(next)
+            saveState(next)
+            setCloudStatus('synced')
+          }, onError),
+          subscribeCloudUploads(setUploads, onError),
+        )
+      } catch (error) {
+        console.error('Firebase connection failed, working with local data only', error)
+        if (!cancelled) setCloudStatus('error')
+      }
+    })()
+    return () => {
+      cancelled = true
+      unsubscribers.forEach((unsubscribe) => unsubscribe())
+    }
   }, [])
 
+  // Write local edits to Firestore after React has applied them.
+  useEffect(() => {
+    if (!state || !pendingCloudSave.current || !cloudReady.current) return
+    pendingCloudSave.current = false
+    saveCloudState(state)
+      .then(() => setCloudStatus('synced'))
+      .catch((error) => {
+        console.error('Could not save to Firebase', error)
+        setCloudStatus('error')
+      })
+  }, [state])
+
   const commit = useCallback((updater: (prev: DemoState) => DemoState) => {
+    pendingCloudSave.current = true
     setState((prev) => {
       if (!prev) return prev
       const next = updater(prev)
@@ -111,6 +180,12 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
     setStorageStatus(saveState(fresh) ? 'ok' : 'unavailable')
     setState(fresh)
     setUploads([])
+    if (cloudReady.current) {
+      resetCloud(fresh).catch((error) => {
+        console.error('Could not reset Firebase data', error)
+        setCloudStatus('error')
+      })
+    }
   }, [])
 
   const addUpload = useCallback(
@@ -142,6 +217,12 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         hash,
       }
       setUploads((prev) => [uploaded, ...prev])
+      if (cloudReady.current) {
+        saveCloudUpload(uploaded).catch((error) => {
+          console.error('Could not save the file to Firebase', error)
+          setCloudStatus('error')
+        })
+      }
       return { kind: 'added', file: uploaded }
     },
     [uploads],
@@ -149,11 +230,27 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
 
   const removeUpload = useCallback((id: string) => {
     setUploads((prev) => prev.filter((u) => u.id !== id))
+    if (cloudReady.current) {
+      deleteCloudUpload(id).catch((error) => {
+        console.error('Could not delete the file from Firebase', error)
+        setCloudStatus('error')
+      })
+    }
   }, [])
 
   const value = useMemo<DemoStoreValue>(
-    () => ({ state, storageStatus, addClarification, saveReport, resetDemo, uploads, addUpload, removeUpload }),
-    [state, storageStatus, addClarification, saveReport, resetDemo, uploads, addUpload, removeUpload],
+    () => ({
+      state,
+      storageStatus,
+      cloudStatus,
+      addClarification,
+      saveReport,
+      resetDemo,
+      uploads,
+      addUpload,
+      removeUpload,
+    }),
+    [state, storageStatus, cloudStatus, addClarification, saveReport, resetDemo, uploads, addUpload, removeUpload],
   )
 
   return <DemoStoreContext.Provider value={value}>{children}</DemoStoreContext.Provider>

@@ -1,0 +1,22 @@
+rules_version = '2';
+
+// Prototype rules: there is no sign-in yet, so anyone who knows the project config
+// can read and write the workspaces collection. Everything else is closed.
+// Next step: add Firebase Authentication and allow access only to signed-in crew.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /workspaces/{workspaceId} {
+      allow read: if true;
+      allow write: if request.resource.data.version == 1
+                   && request.resource.data.sources is list
+                   && request.resource.data.issues is list;
+
+      match /uploads/{uploadId} {
+        allow read, delete: if true;
+        allow create, update: if request.resource.data.text is string
+                              && request.resource.data.name is string
+                              && request.resource.data.text.size() <= 1000000;
+      }
+    }
+  }
+}

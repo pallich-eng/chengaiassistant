@@ -10,6 +10,7 @@ import { DisplayControls } from '@/components/display-controls'
 import { DemoBadge } from '@/components/demo-badge'
 import { AboutConnectionDialog } from '@/components/about-connection-dialog'
 import { ResetDemoDialog } from '@/components/reset-demo-dialog'
+import { CloudStatusIndicator } from '@/components/cloud-status'
 
 const NAV = [
   { href: '/', key: 'Overview', Icon: LayoutDashboard },
@@ -52,6 +53,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </ul>
       </nav>
       <div className="flex flex-col gap-3 border-t border-sidebar-border pt-4">
+        <CloudStatusIndicator />
         <p className="flex items-center gap-2 px-2 text-sm text-sidebar-foreground/90">
           <MailX className="size-4" aria-hidden="true" />
           {t(language, 'Outlook not connected')}
