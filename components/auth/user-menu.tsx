@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { CalendarClock, LogOut, Mail, ShieldCheck, UserRound } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CalendarClock, Link2, LogOut, Mail, ShieldCheck, UserRound } from 'lucide-react'
 import {
   Dialog,
   DialogClose,
@@ -13,7 +13,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { GoogleLogo } from '@/components/auth/google-button'
+import { GitHubLogo, GoogleLogo } from '@/components/auth/sign-in-buttons'
 import { useAuth } from '@/components/auth/auth-provider'
 import { usePreferences } from '@/components/preferences'
 import { t, type Language } from '@/lib/i18n'
@@ -76,13 +76,45 @@ export function UserMenu({ variant = 'sidebar' }: { variant?: 'sidebar' | 'heade
   const { user, profile, signOut } = useAuth()
   const { language } = usePreferences()
   const [signingOut, setSigningOut] = useState(false)
+  // Provider used for the current session: google.com or github.com.
+  const [method, setMethod] = useState<string | null>(null)
+  useEffect(() => {
+    if (!user) return
+    user
+      .getIdTokenResult()
+      .then((r) => setMethod(r.signInProvider))
+      .catch(() => setMethod(null))
+  }, [user])
   if (!user) return null
-  const name = user.displayName ?? profile?.displayName ?? ''
-  const email = user.email ?? profile?.email ?? ''
-  const photoURL = user.photoURL ?? profile?.photoURL
+  const fromProvider = user.providerData.find((p) => p.providerId === method) ?? user.providerData[0]
+  const name = user.displayName ?? fromProvider?.displayName ?? profile?.displayName ?? ''
+  const email = user.email ?? fromProvider?.email ?? profile?.email ?? ''
+  const photoURL = user.photoURL ?? fromProvider?.photoURL ?? profile?.photoURL
+  const linked = user.providerData.map((p) => p.providerId)
+  const isGitHub = method === 'github.com'
 
   const rows = [
     { Icon: Mail, label: 'Email', value: email || '—' },
+    {
+      Icon: Link2,
+      label: 'Linked accounts',
+      value: (
+        <span className="inline-flex items-center gap-2">
+          {linked.includes('google.com') && (
+            <span className="inline-flex items-center gap-1">
+              <GoogleLogo className="size-4" />
+              Google
+            </span>
+          )}
+          {linked.includes('github.com') && (
+            <span className="inline-flex items-center gap-1">
+              <GitHubLogo className="size-4" />
+              GitHub
+            </span>
+          )}
+        </span>
+      ),
+    },
     { Icon: CalendarClock, label: 'Last sign-in', value: formatDateTime(profile?.lastLoginAt ?? user.metadata.lastSignInTime, language) },
     { Icon: UserRound, label: 'Account created', value: formatDateTime(profile?.createdAt ?? user.metadata.creationTime, language) },
   ]
@@ -132,8 +164,8 @@ export function UserMenu({ variant = 'sidebar' }: { variant?: 'sidebar' | 'heade
           <UserAvatar name={name} email={email} photoURL={photoURL} className="size-20 text-2xl ring-4 ring-primary/15" />
           <DialogTitle className="mt-2 text-lg">{name || email}</DialogTitle>
           <DialogDescription className="flex items-center justify-center gap-1.5 text-sm">
-            <GoogleLogo className="size-4" />
-            {t(language, 'Signed in with Google')}
+            {isGitHub ? <GitHubLogo className="size-4" /> : <GoogleLogo className="size-4" />}
+            {t(language, isGitHub ? 'Signed in with GitHub' : 'Signed in with Google')}
           </DialogDescription>
         </DialogHeader>
         <dl className="flex flex-col divide-y rounded-lg border">

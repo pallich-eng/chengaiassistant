@@ -175,10 +175,6 @@ const uk: Record<string, string> = {
     'Вхід зберігається після оновлення сторінки, на комп’ютері й на телефоні.',
   'Data is available only to signed-in users. Your profile is visible only to you.':
     'Дані доступні лише користувачам, які увійшли. Ваш профіль бачите тільки ви.',
-  'We only receive your name, email and profile photo from Google. Your password stays with Google.':
-    'Від Google ми отримуємо лише ім’я, email і фото профілю. Пароль залишається в Google.',
-  'No connection to Google. Check the internet and try again.':
-    'Немає зв’язку з Google. Перевірте інтернет і спробуйте ще раз.',
   'Sign-in is not allowed on this website address.': 'Вхід з цієї адреси сайту не дозволено.',
   'Google sign-in is not enabled for this app yet.': 'Вхід через Google для цього застосунку ще не ввімкнено.',
   'Too many attempts. Please wait a minute and try again.': 'Забагато спроб. Зачекайте хвилину і спробуйте ще раз.',
@@ -192,6 +188,18 @@ const uk: Record<string, string> = {
     'Ваш профіль зберігається у Firebase, і бачите його тільки ви.',
   Close: 'Закрити',
   'Sign out': 'Вийти',
+  // GitHub sign-in
+  'Sign in with GitHub': 'Увійти через GitHub',
+  'Opening GitHub…': 'Відкриваємо GitHub…',
+  'Signed in with GitHub': 'Вхід виконано через GitHub',
+  'Linked accounts': 'Прив’язані акаунти',
+  'No connection. Check the internet and try again.': 'Немає зв’язку. Перевірте інтернет і спробуйте ще раз.',
+  'GitHub sign-in is not enabled for this app yet.': 'Вхід через GitHub для цього застосунку ще не ввімкнено.',
+  'Could not sign in with GitHub. Please try again.': 'Не вдалося увійти через GitHub. Спробуйте ще раз.',
+  'This email is already used with Google. Sign in with Google once, and GitHub will be linked to it.':
+    'Цей email уже використовується з Google. Увійдіть один раз через Google, і GitHub буде прив’язано до акаунта.',
+  'We only receive your name, email and profile photo from Google or GitHub. Your password stays with them.':
+    'Від Google або GitHub ми отримуємо лише ім’я, email і фото профілю. Пароль залишається у них.',
 }
 
 export function t(language: Language, key: string): string {

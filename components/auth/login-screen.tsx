@@ -3,7 +3,7 @@
 import { Cloud, LockKeyhole, Ship, Smartphone } from 'lucide-react'
 import { SeaWaves } from '@/components/sea-waves'
 import { DisplayControls } from '@/components/display-controls'
-import { GoogleSignInButton } from '@/components/auth/google-button'
+import { GitHubLogo, GoogleLogo, SignInButton } from '@/components/auth/sign-in-buttons'
 import { useAuth } from '@/components/auth/auth-provider'
 import { usePreferences } from '@/components/preferences'
 import { t } from '@/lib/i18n'
@@ -16,7 +16,7 @@ const POINTS = [
 
 /** Shown instead of the app until the user signs in with Google. */
 export function LoginScreen() {
-  const { signInWithGoogle, signingIn, error } = useAuth()
+  const { signIn, signingIn, error, pendingLink } = useAuth()
   const { language } = usePreferences()
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-sidebar text-sidebar-foreground">
@@ -37,13 +37,30 @@ export function LoginScreen() {
             </p>
           </div>
           <div className="mt-6 flex flex-col gap-3">
-            <GoogleSignInButton
-              label={t(language, signingIn ? 'Opening Google…' : 'Sign in with Google')}
-              busy={signingIn}
-              onClick={signInWithGoogle}
+            <SignInButton
+              logo={<GoogleLogo className="size-5" />}
+              label={t(language, signingIn === 'google' ? 'Opening Google…' : 'Sign in with Google')}
+              busy={signingIn === 'google'}
+              disabled={signingIn !== null}
+              onClick={() => signIn('google')}
+              className={pendingLink === 'google' ? 'ring-2 ring-primary ring-offset-2 ring-offset-card' : undefined}
+            />
+            <SignInButton
+              logo={<GitHubLogo className="size-5" />}
+              label={t(language, signingIn === 'github' ? 'Opening GitHub…' : 'Sign in with GitHub')}
+              busy={signingIn === 'github'}
+              disabled={signingIn !== null}
+              onClick={() => signIn('github')}
             />
             {error && (
-              <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-center text-sm text-destructive">
+              <p
+                role="alert"
+                className={
+                  pendingLink
+                    ? 'rounded-lg bg-primary/10 px-3 py-2 text-center text-sm text-foreground'
+                    : 'rounded-lg bg-destructive/10 px-3 py-2 text-center text-sm text-destructive'
+                }
+              >
                 {t(language, error)}
               </p>
             )}
@@ -57,7 +74,7 @@ export function LoginScreen() {
             ))}
           </ul>
           <p className="mt-5 text-center text-xs text-muted-foreground">
-            {t(language, 'We only receive your name, email and profile photo from Google. Your password stays with Google.')}
+            {t(language, 'We only receive your name, email and profile photo from Google or GitHub. Your password stays with them.')}
           </p>
         </div>
       </main>

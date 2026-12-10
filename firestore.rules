@@ -1,12 +1,13 @@
 rules_version = '2';
 
-// Access only for users signed in with Google (Firebase Authentication).
+// Access only for users signed in with Google or GitHub (Firebase Authentication).
 // Vessel projects are shared by all signed-in users; each user's profile is private.
 // Everything else is closed.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
-      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
+      return request.auth != null
+          && request.auth.token.firebase.sign_in_provider in ['google.com', 'github.com'];
     }
 
     function isOwner(uid) {
@@ -20,7 +21,9 @@ service cloud.firestore {
                             && request.resource.data.uid == uid
                             && request.resource.data.keys().hasOnly(
                                  ['uid', 'displayName', 'email', 'photoURL', 'provider', 'createdAt', 'lastLoginAt'])
-                            && request.resource.data.email == request.auth.token.email
+                            && request.resource.data.email == request.auth.token.get('email', '')
+                            && request.resource.data.provider is string
+                            && request.resource.data.provider.size() <= 100
                             && request.resource.data.displayName is string
                             && request.resource.data.displayName.size() <= 120
                             && request.resource.data.photoURL is string

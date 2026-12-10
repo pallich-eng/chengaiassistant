@@ -1,12 +1,16 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  GithubAuthProvider,
   GoogleAuthProvider,
+  linkWithCredential,
   onAuthStateChanged,
   signInWithPopup,
   signInWithRedirect,
   signOut as firebaseSignOut,
+  type AuthCredential,
+  type AuthProvider as FirebaseAuthProvider,
   type User,
 } from 'firebase/auth'
 import { getFirebaseAuth, isFirebaseConfigured } from '@/lib/firebase'
@@ -18,36 +22,59 @@ import { syncUserProfile, type UserProfile } from '@/lib/user-profile'
  */
 export type AuthStatus = 'disabled' | 'loading' | 'signed-out' | 'signed-in'
 
+export type SignInMethod = 'google' | 'github'
+
 interface AuthValue {
   status: AuthStatus
   user: User | null
   profile: UserProfile | null
-  /** True while the Google window is open. */
-  signingIn: boolean
+  /** The sign-in method whose window is open, or null. */
+  signingIn: SignInMethod | null
   /** English message key of the last sign-in error, translated by the caller. */
   error: string | null
-  signInWithGoogle: () => Promise<void>
+  /**
+   * Set when GitHub sign-in found an account with the same email that was created with Google:
+   * signing in with Google next links GitHub to that account.
+   */
+  pendingLink: SignInMethod | null
+  signIn: (method: SignInMethod) => Promise<void>
   signOut: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthValue | null>(null)
 
-function errorMessage(code: string): string | null {
+function makeProvider(method: SignInMethod): FirebaseAuthProvider {
+  if (method === 'github') {
+    const provider = new GithubAuthProvider()
+    provider.addScope('read:user')
+    provider.addScope('user:email')
+    return provider
+  }
+  const provider = new GoogleAuthProvider()
+  provider.setCustomParameters({ prompt: 'select_account' })
+  return provider
+}
+
+function errorMessage(code: string, method: SignInMethod): string | null {
   switch (code) {
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
     case 'auth/user-cancelled':
-      return null // the user closed the Google window: not an error
+      return null // the user closed the sign-in window: not an error
     case 'auth/network-request-failed':
-      return 'No connection to Google. Check the internet and try again.'
+      return 'No connection. Check the internet and try again.'
     case 'auth/unauthorized-domain':
       return 'Sign-in is not allowed on this website address.'
     case 'auth/operation-not-allowed':
-      return 'Google sign-in is not enabled for this app yet.'
+      return method === 'github'
+        ? 'GitHub sign-in is not enabled for this app yet.'
+        : 'Google sign-in is not enabled for this app yet.'
     case 'auth/too-many-requests':
       return 'Too many attempts. Please wait a minute and try again.'
     default:
-      return 'Could not sign in with Google. Please try again.'
+      return method === 'github'
+        ? 'Could not sign in with GitHub. Please try again.'
+        : 'Could not sign in with Google. Please try again.'
   }
 }
 
@@ -55,8 +82,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>(isFirebaseConfigured ? 'loading' : 'disabled')
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<UserProfile | null>(null)
-  const [signingIn, setSigningIn] = useState(false)
+  const [signingIn, setSigningIn] = useState<SignInMethod | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [pendingLink, setPendingLink] = useState<SignInMethod | null>(null)
+  // GitHub credential waiting to be linked to the Google account with the same email.
+  const pendingCredential = useRef<AuthCredential | null>(null)
 
   useEffect(() => {
     const auth = getFirebaseAuth()
@@ -72,26 +102,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
-  const signInWithGoogle = useCallback(async () => {
+  const signIn = useCallback(async (method: SignInMethod) => {
     const auth = getFirebaseAuth()
     if (!auth) return
-    const provider = new GoogleAuthProvider()
-    provider.setCustomParameters({ prompt: 'select_account' })
+    const provider = makeProvider(method)
     setError(null)
-    setSigningIn(true)
+    setSigningIn(method)
     try {
-      await signInWithPopup(auth, provider)
+      const result = await signInWithPopup(auth, provider)
+      // Signed in with Google after a GitHub attempt with the same email: attach GitHub to this account.
+      if (pendingCredential.current && method === 'google') {
+        try {
+          await linkWithCredential(result.user, pendingCredential.current)
+          await result.user.reload()
+          setUser(auth.currentUser)
+        } catch (e) {
+          console.error('Could not link GitHub to the account', e)
+        }
+      }
+      pendingCredential.current = null
+      setPendingLink(null)
     } catch (e) {
       const code = (e as { code?: string }).code ?? ''
       if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-        // Popups blocked (some phones and in-app browsers): open Google in the same tab instead.
+        // Popups blocked (some phones and in-app browsers): open the sign-in page in the same tab instead.
         await signInWithRedirect(auth, provider)
         return
       }
-      console.error('Google sign-in failed', e)
-      setError(errorMessage(code))
+      if (code === 'auth/account-exists-with-different-credential' && method === 'github') {
+        // This email already has an account created with Google: sign in with Google once to link them.
+        pendingCredential.current = GithubAuthProvider.credentialFromError(e as never)
+        setPendingLink('google')
+        setError('This email is already used with Google. Sign in with Google once, and GitHub will be linked to it.')
+        return
+      }
+      console.error(`${method} sign-in failed`, e)
+      setError(errorMessage(code, method))
     } finally {
-      setSigningIn(false)
+      setSigningIn(null)
     }
   }, [])
 
@@ -102,8 +150,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ status, user, profile, signingIn, error, signInWithGoogle, signOut }),
-    [status, user, profile, signingIn, error, signInWithGoogle, signOut],
+    () => ({ status, user, profile, signingIn, error, pendingLink, signIn, signOut }),
+    [status, user, profile, signingIn, error, pendingLink, signIn, signOut],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -31,9 +31,10 @@
 
 Ключі `NEXT_PUBLIC_FIREBASE_*` не є секретом: доступ до даних обмежують правила Firestore.
 
-## Вхід через Google (Firebase Authentication)
+## Вхід через Google і GitHub (Firebase Authentication)
 
-- Сайт відкривається лише після входу через Google-акаунт (кнопка «Увійти через Google» / «Sign in with Google»).
+- Сайт відкривається лише після входу через Google- або GitHub-акаунт (кнопки «Увійти через Google» і «Увійти через GitHub»).
+- Якщо email з GitHub уже має акаунт, створений через Google, після одного входу через Google GitHub прив'язується до нього.
 - Вхід зберігається в IndexedDB браузера, тому після оновлення сторінки чи перезапуску браузера
   входити знову не треба, доки користувач сам не натисне «Вийти».
 - Профіль користувача (ім'я, email, фото, дата створення і останнього входу) зберігається в `users/{uid}`.
@@ -45,7 +46,7 @@
 | Шлях у Firestore | Хто має доступ |
 |---|---|
 | `users/{uid}` | лише сам користувач |
-| `projects`, `projectPhotos`, `workspaces`, `uploads` | усі, хто увійшов через Google |
+| `projects`, `projectPhotos`, `workspaces`, `uploads` | усі, хто увійшов через Google або GitHub |
 
 ### Налаштування в консолях (уже зроблено 2026-12-10)
 
@@ -54,3 +55,11 @@
 3. Google Cloud → **APIs & Services → Credentials → Browser key**: у Website restrictions, крім адреси сайту
    і `localhost:3000`, має бути `https://chengaiassistant-cae37.firebaseapp.com/*` (сторінка входу Firebase).
 4. Опублікувати нові правила з [`firestore.rules`](../firestore.rules).
+
+### GitHub
+
+1. GitHub → **Settings → Developer settings → OAuth Apps → New OAuth App**:
+   Homepage URL `https://chengaiassistant.vercel.app`,
+   Authorization callback URL `https://chengaiassistant-cae37.firebaseapp.com/__/auth/handler`.
+2. Скопіювати **Client ID** і згенерувати **Client secret**.
+3. Firebase → **Authentication → Sign-in method → Add new provider → GitHub**, вставити Client ID і Client secret, **Save**.
