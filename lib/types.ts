@@ -127,6 +127,8 @@ export interface SavedReport extends GeneratedReport {
 
 export interface DemoState {
   version: 1
+  /** Date that "today" means for this data. Set for the demo project; real projects use the current date. */
+  referenceDate?: string
   sources: Source[]
   events: SourceEvent[]
   issues: Issue[]
@@ -141,4 +143,16 @@ export interface UploadedFile {
   uploadedAt: string
   text: string
   hash: string
+}
+
+/** One vessel / contract. Each project has its own separate data. */
+export interface Project {
+  id: string
+  vesselName: string
+  company: string
+  /** ISO date, e.g. "2026-12-10" */
+  startDate: string
+  createdAt: string
+  /** The built-in sample project with demo data. */
+  isDemo?: boolean
 }

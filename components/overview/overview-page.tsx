@@ -15,6 +15,7 @@ import {
   getEffectiveStatus,
   getIssueEvents,
   getPeriodRange,
+  getReferenceDate,
   getSummaryCounts,
   isInPeriod,
   isOpen,
@@ -33,7 +34,8 @@ export function OverviewPage() {
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null)
   const [recapOpen, setRecapOpen] = useState(false)
-  const range = useMemo(() => getPeriodRange(period), [period])
+  const referenceDate = state ? getReferenceDate(state) : ''
+  const range = useMemo(() => getPeriodRange(period, referenceDate), [period, referenceDate])
   const filteredIssues = useMemo(() => {
     if (!state) return []
     const q = query.trim().toLowerCase()
@@ -68,7 +70,7 @@ export function OverviewPage() {
   const hasFilters = query.trim() !== '' || statusFilter !== 'all' || attentionFilter !== 'all' || favoritesOnly
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-7">
-      <OverviewHeader period={period} onPeriodChange={setPeriod} onGenerateRecap={() => setRecapOpen(true)} />
+      <OverviewHeader referenceDate={referenceDate} period={period} onPeriodChange={setPeriod} onGenerateRecap={() => setRecapOpen(true)} />
       <SummaryCards
         counts={counts}
         statusFilter={statusFilter}

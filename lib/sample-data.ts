@@ -231,10 +231,16 @@ export const SAMPLE_ISSUES: Issue[] = [
 export function createInitialState(): DemoState {
   return {
     version: 1,
+    referenceDate: DEMO_REFERENCE_DATE,
     sources: structuredClone(SAMPLE_SOURCES),
     events: structuredClone(SAMPLE_EVENTS),
     issues: structuredClone(SAMPLE_ISSUES),
     clarifications: [],
     reports: [],
   }
+}
+
+/** Starting data for a new real project: nothing recorded yet. */
+export function createEmptyState(): DemoState {
+  return { version: 1, sources: [], events: [], issues: [], clarifications: [], reports: [] }
 }

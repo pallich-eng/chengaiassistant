@@ -58,7 +58,7 @@ export function ReportView({ report, savedAt }: { report: GeneratedReport; saved
           <dd>
             {t(language, report.periodLabel)} · {report.rangeLabel}
           </dd>
-          <dt className="text-muted-foreground">{t(language, 'Demo data as of')}</dt>
+          <dt className="text-muted-foreground">{t(language, 'Data as of')}</dt>
           <dd>{formatDemoDate(report.referenceDate)}</dd>
           <dt className="text-muted-foreground">{t(language, 'Generated')}</dt>
           <dd>{formatTimestamp(report.generatedAt)}</dd>

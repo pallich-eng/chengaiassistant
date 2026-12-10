@@ -1,4 +1,3 @@
-import { DEMO_REFERENCE_DATE } from './sample-data'
 import { formatDemoDate, formatTimestamp } from './format'
 import {
   getActiveFlags,
@@ -8,6 +7,7 @@ import {
   getIssueSourceIds,
   getLatestClarification,
   getPeriodRange,
+  getReferenceDate,
   isOpen,
   issueExistsBy,
 } from './issues'
@@ -36,7 +36,7 @@ function issueLabel(issue: Issue) {
 }
 
 function buildChanges(state: DemoState, period: PeriodKey): ReportItem[] {
-  const range = getPeriodRange(period)
+  const range = getPeriodRange(period, getReferenceDate(state))
   const issuesById = new Map(state.issues.map((i) => [i.id, i]))
   const eventItems: ReportItem[] = getEventsInPeriod(state, range).map((event) => {
     const issue = issuesById.get(event.issueId)
@@ -62,7 +62,7 @@ function buildChanges(state: DemoState, period: PeriodKey): ReportItem[] {
 }
 
 function buildStillOpen(state: DemoState, period: PeriodKey): ReportItem[] {
-  const range = getPeriodRange(period)
+  const range = getPeriodRange(period, getReferenceDate(state))
   return state.issues
     .filter((issue) => issueExistsBy(state, issue, range.end))
     .filter((issue) => isOpen(getEffectiveStatus(state, issue)))
@@ -85,7 +85,7 @@ function buildStillOpen(state: DemoState, period: PeriodKey): ReportItem[] {
 }
 
 function buildAwaitingReply(state: DemoState, period: PeriodKey): ReportItem[] {
-  const range = getPeriodRange(period)
+  const range = getPeriodRange(period, getReferenceDate(state))
   return state.issues
     .filter((issue) => issueExistsBy(state, issue, range.end))
     .filter((issue) => getActiveFlags(state, issue).includes('Awaiting My Reply'))
@@ -105,7 +105,7 @@ function buildAwaitingReply(state: DemoState, period: PeriodKey): ReportItem[] {
 }
 
 function buildNeedsVerification(state: DemoState, period: PeriodKey): ReportItem[] {
-  const range = getPeriodRange(period)
+  const range = getPeriodRange(period, getReferenceDate(state))
   return state.issues
     .filter((issue) => issueExistsBy(state, issue, range.end))
     .filter((issue) => getActiveFlags(state, issue).includes('Needs Verification'))
@@ -138,7 +138,7 @@ function hashString(input: string): string {
 }
 
 export function generateReport(state: DemoState, period: PeriodKey): GeneratedReport {
-  const range = getPeriodRange(period)
+  const range = getPeriodRange(period, getReferenceDate(state))
   const sections: ReportSection[] = [
     {
       title: 'Changes During This Period',
@@ -161,7 +161,7 @@ export function generateReport(state: DemoState, period: PeriodKey): GeneratedRe
     period,
     periodLabel: range.label,
     rangeLabel: range.rangeLabel,
-    referenceDate: DEMO_REFERENCE_DATE,
+    referenceDate: getReferenceDate(state),
     generatedAt: new Date().toISOString(),
     sections,
     fingerprint: hashString(JSON.stringify({ period, sections })),
@@ -177,7 +177,7 @@ export function reportToText(report: GeneratedReport): string {
   const lines: string[] = [
     'Daily Recap — AI Operations Assistant',
     `Period: ${report.periodLabel} (${report.rangeLabel})`,
-    `Demo data as of ${formatDemoDate(report.referenceDate)}`,
+    `Data as of ${formatDemoDate(report.referenceDate)}`,
     `Generated: ${formatTimestamp(report.generatedAt)}`,
     REPORT_DISCLAIMER,
     '',

@@ -70,13 +70,20 @@ export function IssueList({
   const { state } = useDemoStore()
   const { language } = usePreferences()
   if (!state) return null
+  if (state.issues.length === 0)
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card px-6 py-12 text-center">
+        <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
+        <p className="font-medium">{t(language, 'No issues recorded for this project yet.')}</p>
+      </div>
+    )
   if (issues.length === 0)
     return (
       <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card px-6 py-12 text-center">
         <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
         <p className="font-medium">{t(language, 'No issues match the current search and filters.')}</p>
         <p className="max-w-md text-sm text-muted-foreground">
-          {t(language, 'Try a different search term, choose another status, or switch the period to “All Demo Dates”.')}
+          {t(language, 'Try a different search term, choose another status, or switch the period to “All Dates”.')}
         </p>
         {hasFilters && (
           <Button variant="outline" onClick={onClearFilters}>

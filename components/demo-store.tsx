@@ -1,20 +1,33 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { clearState, loadState, saveState, type StorageStatus } from '@/lib/storage'
+import {
+  clearState,
+  freshState,
+  loadActiveProjectId,
+  loadProjects,
+  loadState,
+  normalizeState,
+  saveActiveProjectId,
+  saveProjects,
+  saveState,
+  type StorageStatus,
+} from '@/lib/storage'
 import { isFirebaseConfigured } from '@/lib/firebase'
 import {
   deleteCloudUpload,
   loadCloudState,
   resetCloud,
+  saveCloudProject,
   saveCloudState,
   saveCloudUpload,
   subscribeCloudState,
   subscribeCloudUploads,
+  subscribeProjects,
 } from '@/lib/cloud-storage'
-import { createInitialState } from '@/lib/sample-data'
+import { DEMO_PROJECT, makeProjectId, mergeProjects } from '@/lib/projects'
 import { getEffectiveStatus } from '@/lib/issues'
-import type { DemoState, GeneratedReport, IssueStatus, UploadedFile } from '@/lib/types'
+import type { DemoState, GeneratedReport, IssueStatus, Project, UploadedFile } from '@/lib/types'
 
 export type UploadResult =
   | { kind: 'added'; file: UploadedFile }
@@ -24,7 +37,20 @@ export type UploadResult =
 /** off: Firebase not configured, data stays in this browser only. */
 export type CloudStatus = 'off' | 'connecting' | 'synced' | 'error'
 
+export interface NewProjectInput {
+  vesselName: string
+  company: string
+  startDate: string
+}
+
 interface DemoStoreValue {
+  /** False until this browser's saved projects have been read. */
+  ready: boolean
+  projects: Project[]
+  activeProject: Project | null
+  selectProject: (id: string | null) => void
+  createProject: (input: NewProjectInput) => Project
+  /** Data of the active project; null while loading or when no project is open. */
   state: DemoState | null
   storageStatus: StorageStatus
   cloudStatus: CloudStatus
@@ -63,45 +89,106 @@ async function hashText(text: string): Promise<string> {
 }
 
 export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
+  const [ready, setReady] = useState(false)
+  const [projects, setProjects] = useState<Project[]>([DEMO_PROJECT])
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null)
   const [state, setState] = useState<DemoState | null>(null)
   const [storageStatus, setStorageStatus] = useState<StorageStatus>('ok')
   const [uploads, setUploads] = useState<UploadedFile[]>([])
   const [cloudStatus, setCloudStatus] = useState<CloudStatus>(isFirebaseConfigured ? 'connecting' : 'off')
-  // True while the cloud copy is loaded and changes should be written to Firestore.
+  // True while the active project's cloud copy is loaded and changes should be written to Firestore.
   const cloudReady = useRef(false)
   // Set by local edits so that only they (not updates from other devices) are written back.
   const pendingCloudSave = useRef(false)
+  const projectsRef = useRef(projects)
+  projectsRef.current = projects
+  const activeIdRef = useRef<string | null>(null)
+  activeIdRef.current = activeProjectId
 
+  const activeProject = useMemo(
+    () => projects.find((p) => p.id === activeProjectId) ?? null,
+    [projects, activeProjectId],
+  )
+  const activeKnown = activeProject !== null
+
+  // Projects: read this browser's list, then keep it in sync with the cloud.
   useEffect(() => {
-    const loaded = loadState()
+    const local = loadProjects()
+    setProjects(mergeProjects(local))
+    setActiveProjectId(loadActiveProjectId())
+    setReady(true)
+    if (!isFirebaseConfigured) return
+    let unsubscribe: (() => void) | undefined
+    try {
+      unsubscribe = subscribeProjects(
+        (cloud) => {
+          // With no project open, the project list is all there is to sync.
+          if (!activeIdRef.current) setCloudStatus('synced')
+          setProjects((prev) => {
+            const merged = mergeProjects(prev, cloud)
+            saveProjects(merged.filter((p) => !p.isDemo))
+            // Projects created offline in this browser are sent to the cloud once it answers.
+            const cloudIds = new Set(cloud.map((p) => p.id))
+            merged
+              .filter((p) => !p.isDemo && !cloudIds.has(p.id))
+              .forEach((p) => saveCloudProject(p).catch((e) => console.error('Could not save project', e)))
+            return merged
+          })
+        },
+        () => setCloudStatus('error'),
+      )
+    } catch (error) {
+      console.error('Could not load projects from Firebase', error)
+      setCloudStatus('error')
+    }
+    return () => unsubscribe?.()
+  }, [])
+
+  // Data of the active project: local copy first, then the cloud copy and live updates.
+  useEffect(() => {
+    cloudReady.current = false
+    pendingCloudSave.current = false
+    setState(null)
+    setUploads([])
+    const project = projectsRef.current.find((p) => p.id === activeProjectId)
+    if (!project) return
+    const projectId = project.id
+    const loaded = loadState(project)
     setState(loaded.state)
     setStorageStatus(loaded.status)
     if (!isFirebaseConfigured) return
 
+    setCloudStatus('connecting')
     let cancelled = false
     const unsubscribers: Array<() => void> = []
     ;(async () => {
       try {
-        const cloud = await loadCloudState()
+        const cloud = await loadCloudState(projectId)
         if (cancelled) return
         if (cloud) {
-          setState(cloud)
-          saveState(cloud) // keep a local backup copy
+          const next = normalizeState(project, cloud)
+          setState(next)
+          saveState(projectId, next) // keep a local backup copy
         } else {
-          // First run with Firebase: move the data this browser already has to the cloud.
-          await saveCloudState(loaded.state)
+          // First time this project reaches the cloud: send the data this browser already has.
+          await saveCloudState(projectId, loaded.state)
         }
         if (cancelled) return
         cloudReady.current = true
         setCloudStatus('synced')
         const onError = () => setCloudStatus('error')
         unsubscribers.push(
-          subscribeCloudState((next) => {
-            setState(next)
-            saveState(next)
-            setCloudStatus('synced')
-          }, onError),
-          subscribeCloudUploads(setUploads, onError),
+          subscribeCloudState(
+            projectId,
+            (incoming) => {
+              const next = normalizeState(project, incoming)
+              setState(next)
+              saveState(projectId, next)
+              setCloudStatus('synced')
+            },
+            onError,
+          ),
+          subscribeCloudUploads(projectId, setUploads, onError),
         )
       } catch (error) {
         console.error('Firebase connection failed, working with local data only', error)
@@ -112,13 +199,16 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       cancelled = true
       unsubscribers.forEach((unsubscribe) => unsubscribe())
     }
-  }, [])
+    // Re-run when the active project changes or first becomes known (e.g. it arrives from the cloud).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeProjectId, activeKnown])
 
   // Write local edits to Firestore after React has applied them.
   useEffect(() => {
-    if (!state || !pendingCloudSave.current || !cloudReady.current) return
+    const projectId = activeIdRef.current
+    if (!state || !projectId || !pendingCloudSave.current || !cloudReady.current) return
     pendingCloudSave.current = false
-    saveCloudState(state)
+    saveCloudState(projectId, state)
       .then(() => setCloudStatus('synced'))
       .catch((error) => {
         console.error('Could not save to Firebase', error)
@@ -126,12 +216,40 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       })
   }, [state])
 
+  const selectProject = useCallback((id: string | null) => {
+    saveActiveProjectId(id)
+    setActiveProjectId(id)
+  }, [])
+
+  const createProject = useCallback(
+    (input: NewProjectInput): Project => {
+      const project: Project = {
+        id: makeProjectId(input.vesselName),
+        vesselName: input.vesselName.trim(),
+        company: input.company.trim(),
+        startDate: input.startDate,
+        createdAt: new Date().toISOString(),
+      }
+      setProjects((prev) => {
+        const merged = mergeProjects(prev, [project])
+        saveProjects(merged.filter((p) => !p.isDemo))
+        return merged
+      })
+      if (isFirebaseConfigured) {
+        saveCloudProject(project).catch((error) => console.error('Could not save project to Firebase', error))
+      }
+      selectProject(project.id)
+      return project
+    },
+    [selectProject],
+  )
+
   const commit = useCallback((updater: (prev: DemoState) => DemoState) => {
     pendingCloudSave.current = true
     setState((prev) => {
       if (!prev) return prev
       const next = updater(prev)
-      if (!saveState(next)) setStorageStatus('unavailable')
+      if (activeIdRef.current && !saveState(activeIdRef.current, next)) setStorageStatus('unavailable')
       return next
     })
   }, [])
@@ -175,13 +293,15 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
   )
 
   const resetDemo = useCallback(() => {
-    clearState()
-    const fresh = createInitialState()
-    setStorageStatus(saveState(fresh) ? 'ok' : 'unavailable')
+    const project = projectsRef.current.find((p) => p.id === activeIdRef.current)
+    if (!project) return
+    clearState(project.id)
+    const fresh = freshState(project)
+    setStorageStatus(saveState(project.id, fresh) ? 'ok' : 'unavailable')
     setState(fresh)
     setUploads([])
     if (cloudReady.current) {
-      resetCloud(fresh).catch((error) => {
+      resetCloud(project.id, fresh).catch((error) => {
         console.error('Could not reset Firebase data', error)
         setCloudStatus('error')
       })
@@ -217,8 +337,8 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         hash,
       }
       setUploads((prev) => [uploaded, ...prev])
-      if (cloudReady.current) {
-        saveCloudUpload(uploaded).catch((error) => {
+      if (cloudReady.current && activeIdRef.current) {
+        saveCloudUpload(activeIdRef.current, uploaded).catch((error) => {
           console.error('Could not save the file to Firebase', error)
           setCloudStatus('error')
         })
@@ -230,8 +350,8 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
 
   const removeUpload = useCallback((id: string) => {
     setUploads((prev) => prev.filter((u) => u.id !== id))
-    if (cloudReady.current) {
-      deleteCloudUpload(id).catch((error) => {
+    if (cloudReady.current && activeIdRef.current) {
+      deleteCloudUpload(activeIdRef.current, id).catch((error) => {
         console.error('Could not delete the file from Firebase', error)
         setCloudStatus('error')
       })
@@ -240,6 +360,11 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<DemoStoreValue>(
     () => ({
+      ready,
+      projects,
+      activeProject,
+      selectProject,
+      createProject,
       state,
       storageStatus,
       cloudStatus,
@@ -250,7 +375,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       addUpload,
       removeUpload,
     }),
-    [state, storageStatus, cloudStatus, addClarification, saveReport, resetDemo, uploads, addUpload, removeUpload],
+    [ready, projects, activeProject, selectProject, createProject, state, storageStatus, cloudStatus, addClarification, saveReport, resetDemo, uploads, addUpload, removeUpload],
   )
 
   return <DemoStoreContext.Provider value={value}>{children}</DemoStoreContext.Provider>

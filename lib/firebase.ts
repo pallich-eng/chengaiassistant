@@ -22,7 +22,7 @@ const firebaseConfig: FirebaseOptions = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 }
 
-/** All devices that use the same workspace id share the same data. */
+/** Id of the built-in demo project. Its data lives in workspaces/{id}, as it did before projects existed. */
 export const WORKSPACE_ID = process.env.NEXT_PUBLIC_FIREBASE_WORKSPACE_ID || 'default-vessel'
 
 export const isFirebaseConfigured = Boolean(

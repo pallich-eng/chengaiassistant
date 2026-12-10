@@ -1,4 +1,3 @@
-import { DEMO_REFERENCE_DATE } from './sample-data'
 import { datePart, formatDemoDate } from './format'
 import type {
   AttentionFlag,
@@ -13,7 +12,7 @@ import type {
 export const PERIODS: { key: PeriodKey; label: string }[] = [
   { key: 'today', label: 'Today' },
   { key: 'last7', label: 'Last 7 Days' },
-  { key: 'all', label: 'All Demo Dates' },
+  { key: 'all', label: 'All Dates' },
 ]
 
 export interface PeriodRange {
@@ -29,8 +28,16 @@ function shiftDate(iso: string, days: number): string {
   return date.toISOString().slice(0, 10)
 }
 
-export function getPeriodRange(period: PeriodKey): PeriodRange {
-  const end = DEMO_REFERENCE_DATE
+/** "Today" for this data: the demo's fixed date, or the real current date for a real project. */
+export function getReferenceDate(state: DemoState): string {
+  if (state.referenceDate) return state.referenceDate
+  const now = new Date()
+  const mm = String(now.getMonth() + 1).padStart(2, '0')
+  const dd = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${mm}-${dd}`
+}
+
+export function getPeriodRange(period: PeriodKey, end: string): PeriodRange {
   if (period === 'today') {
     return { start: end, end, label: 'Today', rangeLabel: formatDemoDate(end) }
   }
@@ -43,7 +50,7 @@ export function getPeriodRange(period: PeriodKey): PeriodRange {
       rangeLabel: `${formatDemoDate(start)} – ${formatDemoDate(end)}`,
     }
   }
-  return { start: null, end, label: 'All Demo Dates', rangeLabel: `All dates up to ${formatDemoDate(end)}` }
+  return { start: null, end, label: 'All Dates', rangeLabel: `All dates up to ${formatDemoDate(end)}` }
 }
 
 export function isInPeriod(date: string, range: PeriodRange): boolean {
