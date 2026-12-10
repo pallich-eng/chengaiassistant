@@ -12,9 +12,40 @@ const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
 
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
 
+const SITE_URL = 'https://chengaiassistant.vercel.app'
+const SITE_NAME = 'Chief Engineers Assistant'
+const SITE_DESCRIPTION =
+  'AI assistant for marine Chief Engineers: vessel issues, updates and decisions in one place, each linked to its source email or report.'
+
 export const metadata: Metadata = {
-  title: 'AI Operations Assistant',
-  description: 'Track operational issues, updates, and decisions with links to their source.',
+  metadataBase: new URL(SITE_URL),
+  title: SITE_NAME,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    locale: 'en_US',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        type: 'image/png',
+        alt: 'Chief Engineers Assistant: a ship icon on a dark navy sea background',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    images: ['/og-image.png'],
+  },
   generator: 'v0.app',
   icons: {
     icon: [
