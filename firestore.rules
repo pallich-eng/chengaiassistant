@@ -1,14 +1,37 @@
 rules_version = '2';
 
-// Prototype rules: there is no sign-in yet, so anyone who knows the project config
-// can read and write projects and their data. Everything else is closed.
-// Next step: add Firebase Authentication and allow access only to signed-in crew.
+// Access only for users signed in with Google (Firebase Authentication).
+// Vessel projects are shared by all signed-in users; each user's profile is private.
+// Everything else is closed.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Personal profile of each user: only the user can read or change it.
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+                            && request.resource.data.uid == uid
+                            && request.resource.data.keys().hasOnly(
+                                 ['uid', 'displayName', 'email', 'photoURL', 'provider', 'createdAt', 'lastLoginAt'])
+                            && request.resource.data.email == request.auth.token.email
+                            && request.resource.data.displayName is string
+                            && request.resource.data.displayName.size() <= 120
+                            && request.resource.data.photoURL is string
+                            && request.resource.data.photoURL.size() <= 1000;
+    }
+
     // One document per vessel project: vessel name, company, start date.
     match /projects/{projectId} {
-      allow read: if true;
-      allow create, update: if request.resource.data.id == projectId
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+                            && request.resource.data.id == projectId
                             && request.resource.data.vesselName is string
                             && request.resource.data.vesselName.size() <= 80
                             && request.resource.data.company is string
@@ -18,22 +41,25 @@ service cloud.firestore {
 
     // Vessel photo of each project, as a JPEG data URL (kept under the 1 MiB document limit).
     match /projectPhotos/{projectId} {
-      allow read, delete: if true;
-      allow create, update: if request.resource.data.dataUrl is string
+      allow read, delete: if signedIn();
+      allow create, update: if signedIn()
+                            && request.resource.data.dataUrl is string
                             && request.resource.data.dataUrl.size() <= 1000000
                             && request.resource.data.dataUrl.matches('^data:image/jpeg;base64,.*');
     }
 
     // The data of each project (issues, sources, reports) and its uploaded files.
     match /workspaces/{workspaceId} {
-      allow read: if true;
-      allow write: if request.resource.data.version == 1
+      allow read: if signedIn();
+      allow write: if signedIn()
+                   && request.resource.data.version == 1
                    && request.resource.data.sources is list
                    && request.resource.data.issues is list;
 
       match /uploads/{uploadId} {
-        allow read, delete: if true;
-        allow create, update: if request.resource.data.text is string
+        allow read, delete: if signedIn();
+        allow create, update: if signedIn()
+                              && request.resource.data.text is string
                               && request.resource.data.name is string
                               && request.resource.data.text.size() <= 1000000;
       }

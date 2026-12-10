@@ -5,6 +5,8 @@ import { DemoStoreProvider } from '@/components/demo-store'
 import { PreferencesProvider } from '@/components/preferences'
 import { SourceViewerProvider } from '@/components/source-viewer'
 import { AppShell } from '@/components/app-shell'
+import { AuthProvider } from '@/components/auth/auth-provider'
+import { AuthGate } from '@/components/auth/auth-gate'
 import { Toaster } from '@/components/ui/sonner'
 import './globals.css'
 
@@ -64,11 +66,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
       <body className="antialiased">
         <PreferencesProvider>
-          <DemoStoreProvider>
-            <SourceViewerProvider>
-              <AppShell>{children}</AppShell>
-            </SourceViewerProvider>
-          </DemoStoreProvider>
+          <AuthProvider>
+            <AuthGate>
+              <DemoStoreProvider>
+                <SourceViewerProvider>
+                  <AppShell>{children}</AppShell>
+                </SourceViewerProvider>
+              </DemoStoreProvider>
+            </AuthGate>
+          </AuthProvider>
           <Toaster position="bottom-right" />
         </PreferencesProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}

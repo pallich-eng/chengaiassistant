@@ -31,7 +31,26 @@
 
 Ключі `NEXT_PUBLIC_FIREBASE_*` не є секретом: доступ до даних обмежують правила Firestore.
 
-## Обмеження прототипу
+## Вхід через Google (Firebase Authentication)
 
-Входу на сайт поки немає, тому правила дозволяють читати й писати в `workspaces` усім, хто знає
-конфігурацію проєкту. Наступний крок: Firebase Authentication і правила лише для екіпажу (питання 3 у `questions.txt`).
+- Сайт відкривається лише після входу через Google-акаунт (кнопка «Увійти через Google» / «Sign in with Google»).
+- Вхід зберігається в IndexedDB браузера, тому після оновлення сторінки чи перезапуску браузера
+  входити знову не треба, доки користувач сам не натисне «Вийти».
+- Профіль користувача (ім'я, email, фото, дата створення і останнього входу) зберігається в `users/{uid}`.
+  Правила Firestore дозволяють читати й змінювати його **тільки власнику** (`request.auth.uid == uid`).
+- Проєкти, дані проєктів, файли і фото суден доступні лише користувачам, які увійшли через Google.
+  Без входу Firestore відмовляє в доступі.
+- Знизу в лівому меню показано фото, ім'я та email. Натискання відкриває картку акаунта з кнопкою «Вийти».
+
+| Шлях у Firestore | Хто має доступ |
+|---|---|
+| `users/{uid}` | лише сам користувач |
+| `projects`, `projectPhotos`, `workspaces`, `uploads` | усі, хто увійшов через Google |
+
+### Налаштування в консолях (уже зроблено 2026-12-10)
+
+1. Firebase → **Authentication → Sign-in method → Google → Enable**, вказати назву і email підтримки.
+2. **Authentication → Settings → Authorised domains**: додати `chengaiassistant.vercel.app`.
+3. Google Cloud → **APIs & Services → Credentials → Browser key**: у Website restrictions, крім адреси сайту
+   і `localhost:3000`, має бути `https://chengaiassistant-cae37.firebaseapp.com/*` (сторінка входу Firebase).
+4. Опублікувати нові правила з [`firestore.rules`](../firestore.rules).

@@ -10,6 +10,7 @@ import { ProjectStart } from '@/components/projects/project-start'
 import { useDemoStore } from '@/components/demo-store'
 import { usePreferences } from '@/components/preferences'
 import { DisplayControls } from '@/components/display-controls'
+import { UserMenu } from '@/components/auth/user-menu'
 import { t } from '@/lib/i18n'
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -35,6 +36,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <DisplayControls compact />
+          <UserMenu variant="header" />
         </div>
       </header>
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
