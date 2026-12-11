@@ -5,6 +5,7 @@ import { SeaWaves } from '@/components/sea-waves'
 import { DisplayControls } from '@/components/display-controls'
 import { GitHubLogo, GoogleLogo, SignInButton } from '@/components/auth/sign-in-buttons'
 import { useAuth } from '@/components/auth/auth-provider'
+import { InAppBrowserNotice, openInRealBrowser, useInAppBrowser } from '@/components/auth/in-app-browser-notice'
 import { usePreferences } from '@/components/preferences'
 import { t } from '@/lib/i18n'
 
@@ -18,6 +19,13 @@ const POINTS = [
 export function LoginScreen() {
   const { signIn, signingIn, error, pendingLink } = useAuth()
   const { language } = usePreferences()
+  const inApp = useInAppBrowser()
+  // Google blocks sign-in inside messenger browsers: on Android jump to Chrome, on iPhone follow the hint.
+  const googleBlocked = inApp !== null && inApp.platform !== 'android'
+  const onGoogle = () => {
+    if (inApp && openInRealBrowser(inApp)) return
+    signIn('google')
+  }
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-sidebar text-sidebar-foreground">
       <div className="flex justify-end p-3 sm:p-4">
@@ -37,12 +45,13 @@ export function LoginScreen() {
             </p>
           </div>
           <div className="mt-6 flex flex-col gap-3">
+            {inApp && <InAppBrowserNotice info={inApp} />}
             <SignInButton
               logo={<GoogleLogo className="size-5" />}
               label={t(language, signingIn === 'google' ? 'Opening Google…' : 'Sign in with Google')}
               busy={signingIn === 'google'}
-              disabled={signingIn !== null}
-              onClick={() => signIn('google')}
+              disabled={signingIn !== null || googleBlocked}
+              onClick={onGoogle}
               className={pendingLink === 'google' ? 'ring-2 ring-primary ring-offset-2 ring-offset-card' : undefined}
             />
             <SignInButton
