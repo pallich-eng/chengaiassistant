@@ -56,6 +56,14 @@
    і `localhost:3000`, має бути `https://chengaiassistant-cae37.firebaseapp.com/*` (сторінка входу Firebase).
 4. Опублікувати нові правила з [`firestore.rules`](../firestore.rules).
 
+### Вхід з телефона (authDomain = домен сайту)
+
+На робочому сайті службові сторінки входу Firebase (`/__/auth/*`) відкриваються через сам сайт
+(переадресація в `next.config.mjs`), інакше телефонні браузери показують «missing initial state».
+Для цього адреса `https://chengaiassistant.vercel.app/__/auth/handler` має бути:
+- у Google Cloud → APIs & Services → Credentials → **Web client (auto created by Google Service)** → Authorised redirect URIs;
+- у GitHub OAuth App → Redirect URIs (поряд з адресою на `firebaseapp.com`).
+
 ### GitHub
 
 1. GitHub → **Settings → Developer settings → OAuth Apps → New OAuth App**:
