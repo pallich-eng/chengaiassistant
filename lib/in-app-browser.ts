@@ -45,3 +45,15 @@ export function androidBrowserIntent(url: string): string {
   const rest = `${u.host}${u.pathname}${u.search}`
   return `intent://${rest}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`
 }
+
+/**
+ * True on phones, tablets and in-app browsers: there sign-in goes to the provider's page in the
+ * same tab (redirect) instead of a popup, because a popup opens as a separate tab or even another
+ * browser and loses the sign-in state.
+ */
+export function prefersRedirect(ua: string, maxTouchPoints = 0): boolean {
+  if (detectInAppBrowser(ua)) return true
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return true
+  // iPadOS reports itself as a Mac with a touch screen.
+  return /Macintosh/i.test(ua) && maxTouchPoints > 1
+}
