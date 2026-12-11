@@ -4,7 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import {
   GithubAuthProvider,
   GoogleAuthProvider,
+  getRedirectResult,
   linkWithCredential,
+  OAuthCredential,
   onAuthStateChanged,
   signInWithPopup,
   signInWithRedirect,
@@ -15,7 +17,7 @@ import {
 } from 'firebase/auth'
 import { getFirebaseAuth, isFirebaseConfigured } from '@/lib/firebase'
 import { syncUserProfile, type UserProfile } from '@/lib/user-profile'
-import { detectInAppBrowser } from '@/lib/in-app-browser'
+import { prefersRedirect } from '@/lib/in-app-browser'
 
 /**
  * disabled: Firebase is not configured, the site works without sign-in (browser storage only).
@@ -43,6 +45,33 @@ interface AuthValue {
 }
 
 const AuthContext = createContext<AuthValue | null>(null)
+
+// A GitHub credential waiting to be linked survives the page reload of a redirect sign-in.
+const PENDING_KEY = 'auth:pending-github-credential'
+// Which button started the redirect sign-in, to word an error after the page comes back.
+const METHOD_KEY = 'auth:redirect-method'
+
+function savePendingCredential(credential: OAuthCredential | null) {
+  if (!credential) return
+  try {
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify(credential.toJSON()))
+  } catch {}
+}
+
+function loadPendingCredential(): AuthCredential | null {
+  try {
+    const raw = sessionStorage.getItem(PENDING_KEY)
+    return raw ? OAuthCredential.fromJSON(raw) : null
+  } catch {
+    return null
+  }
+}
+
+function clearPendingCredential() {
+  try {
+    sessionStorage.removeItem(PENDING_KEY)
+  } catch {}
+}
 
 function makeProvider(method: SignInMethod): FirebaseAuthProvider {
   if (method === 'github') {
@@ -103,19 +132,74 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
+  // Links the waiting GitHub credential to the account that just signed in with Google.
+  const linkPending = useCallback(async (signedIn: User) => {
+    const credential = pendingCredential.current ?? loadPendingCredential()
+    pendingCredential.current = null
+    clearPendingCredential()
+    setPendingLink(null)
+    if (!credential) return
+    try {
+      await linkWithCredential(signedIn, credential)
+      await signedIn.reload()
+      setUser(getFirebaseAuth()?.currentUser ?? signedIn)
+    } catch (e) {
+      console.error('Could not link GitHub to the account', e)
+    }
+  }, [])
+
+  // Shared error handling for popup and redirect sign-in.
+  const handleSignInError = useCallback((e: unknown, method: SignInMethod) => {
+    const code = (e as { code?: string }).code ?? ''
+    if (code === 'auth/account-exists-with-different-credential' && method === 'github') {
+      // This email already has an account created with Google: sign in with Google once to link them.
+      const credential = GithubAuthProvider.credentialFromError(e as never)
+      pendingCredential.current = credential
+      savePendingCredential(credential)
+      setPendingLink('google')
+      setError('This email is already used with Google. Sign in with Google once, and GitHub will be linked to it.')
+      return
+    }
+    console.error(`${method} sign-in failed`, e)
+    setError(errorMessage(code, method))
+  }, [])
+
+  // Result of a sign-in that went through a full-page redirect (phones and in-app browsers).
+  useEffect(() => {
+    const auth = getFirebaseAuth()
+    if (!auth) return
+    getRedirectResult(auth)
+      .then((result) => {
+        if (!result) return
+        if (result.providerId === GoogleAuthProvider.PROVIDER_ID) return linkPending(result.user)
+        clearPendingCredential()
+      })
+      .catch((e) => {
+        let method: SignInMethod = 'google'
+        try {
+          if (sessionStorage.getItem(METHOD_KEY) === 'github') method = 'github'
+        } catch {}
+        handleSignInError(e, method)
+      })
+  }, [linkPending, handleSignInError])
+
   const signIn = useCallback(async (method: SignInMethod) => {
     const auth = getFirebaseAuth()
     if (!auth) return
     const provider = makeProvider(method)
     setError(null)
     setSigningIn(method)
-    if (detectInAppBrowser(navigator.userAgent)) {
-      // Messenger browsers (Telegram, Viber…) can't open popups reliably: go to the sign-in page in this tab.
+    if (prefersRedirect(navigator.userAgent, navigator.maxTouchPoints)) {
+      // Phones and messenger browsers: a popup opens as a new tab, sometimes in another browser
+      // (e.g. Telegram → Firefox), which loses the sign-in state ("missing initial state").
+      // Going to the sign-in page in this same tab keeps everything together.
+      try {
+        sessionStorage.setItem(METHOD_KEY, method)
+      } catch {}
       try {
         await signInWithRedirect(auth, provider)
       } catch (e) {
-        console.error(`${method} sign-in failed`, e)
-        setError(errorMessage((e as { code?: string }).code ?? '', method))
+        handleSignInError(e, method)
         setSigningIn(null)
       }
       return
@@ -123,37 +207,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const result = await signInWithPopup(auth, provider)
       // Signed in with Google after a GitHub attempt with the same email: attach GitHub to this account.
-      if (pendingCredential.current && method === 'google') {
-        try {
-          await linkWithCredential(result.user, pendingCredential.current)
-          await result.user.reload()
-          setUser(auth.currentUser)
-        } catch (e) {
-          console.error('Could not link GitHub to the account', e)
-        }
-      }
-      pendingCredential.current = null
-      setPendingLink(null)
+      if (method === 'google') await linkPending(result.user)
     } catch (e) {
       const code = (e as { code?: string }).code ?? ''
       if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-        // Popups blocked (some phones and in-app browsers): open the sign-in page in the same tab instead.
+        // Popups blocked: open the sign-in page in the same tab instead.
+        try {
+          sessionStorage.setItem(METHOD_KEY, method)
+        } catch {}
         await signInWithRedirect(auth, provider)
         return
       }
-      if (code === 'auth/account-exists-with-different-credential' && method === 'github') {
-        // This email already has an account created with Google: sign in with Google once to link them.
-        pendingCredential.current = GithubAuthProvider.credentialFromError(e as never)
-        setPendingLink('google')
-        setError('This email is already used with Google. Sign in with Google once, and GitHub will be linked to it.')
-        return
-      }
-      console.error(`${method} sign-in failed`, e)
-      setError(errorMessage(code, method))
+      handleSignInError(e, method)
     } finally {
       setSigningIn(null)
     }
-  }, [])
+  }, [linkPending, handleSignInError])
 
   const signOut = useCallback(async () => {
     const auth = getFirebaseAuth()
