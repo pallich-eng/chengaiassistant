@@ -15,6 +15,7 @@ import {
 } from 'firebase/auth'
 import { getFirebaseAuth, isFirebaseConfigured } from '@/lib/firebase'
 import { syncUserProfile, type UserProfile } from '@/lib/user-profile'
+import { detectInAppBrowser } from '@/lib/in-app-browser'
 
 /**
  * disabled: Firebase is not configured, the site works without sign-in (browser storage only).
@@ -108,6 +109,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const provider = makeProvider(method)
     setError(null)
     setSigningIn(method)
+    if (detectInAppBrowser(navigator.userAgent)) {
+      // Messenger browsers (Telegram, Viber…) can't open popups reliably: go to the sign-in page in this tab.
+      try {
+        await signInWithRedirect(auth, provider)
+      } catch (e) {
+        console.error(`${method} sign-in failed`, e)
+        setError(errorMessage((e as { code?: string }).code ?? '', method))
+        setSigningIn(null)
+      }
+      return
+    }
     try {
       const result = await signInWithPopup(auth, provider)
       // Signed in with Google after a GitHub attempt with the same email: attach GitHub to this account.

@@ -191,6 +191,17 @@ const uk: Record<string, string> = {
   // GitHub sign-in
   'Sign in with GitHub': 'Увійти через GitHub',
   'Opening GitHub…': 'Відкриваємо GitHub…',
+  'this app': 'цьому застосунку',
+  'The site is open inside {app}. Google does not allow sign-in here.':
+    'Сайт відкрито всередині {app}. Google тут не дозволяє вхід.',
+  'Tap ⋯ or the share icon and choose "Open in Safari". Or copy the link and paste it into Safari.':
+    'Натисніть ⋯ або значок «Поділитися» і виберіть «Відкрити в Safari». Або скопіюйте посилання і вставте в Safari.',
+  'Tap the button below, or tap ⋮ and choose "Open in browser".':
+    'Натисніть кнопку нижче або ⋮ і виберіть «Відкрити в браузері».',
+  'Sign-in with GitHub works here too.': 'Вхід через GitHub працює і тут.',
+  'Open in Chrome': 'Відкрити в Chrome',
+  'Copy link': 'Скопіювати посилання',
+  'Link copied': 'Посилання скопійовано',
   'Signed in with GitHub': 'Вхід виконано через GitHub',
   'Linked accounts': 'Прив’язані акаунти',
   'No connection. Check the internet and try again.': 'Немає зв’язку. Перевірте інтернет і спробуйте ще раз.',
