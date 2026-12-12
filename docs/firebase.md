@@ -71,3 +71,26 @@
    Authorization callback URL `https://chengaiassistant-cae37.firebaseapp.com/__/auth/handler`.
 2. Скопіювати **Client ID** і згенерувати **Client secret**.
 3. Firebase → **Authentication → Sign-in method → Add new provider → GitHub**, вставити Client ID і Client secret, **Save**.
+
+## Доступ лише для підтверджених користувачів
+
+1. Людина входить через Google або GitHub. Сайт створює `accessRequests/{uid}` зі статусом `pending`
+   і показує екран «Очікує підтвердження». Даних сайту вона не бачить (це перевіряють правила Firestore).
+2. Сервер (`/api/access-request`) надсилає адміністратору лист через Resend.
+3. Адміністратор відкриває **Запити на доступ** (`/access`) і натискає **Підтвердити** або **Відхилити**.
+   Підтвердженому сайт відкривається сам. Доступ можна забрати кнопкою **Забрати доступ**.
+
+| Шлях у Firestore | Хто має доступ |
+|---|---|
+| `admins/{email}` | читає лише сам адміністратор (перевірка «чи я адмін»); змінюється тільки в консолі |
+| `accessRequests/{uid}` | користувач створює свій запит (`pending`) і читає його; адміністратор читає всі й змінює статус |
+| `projects`, `projectPhotos`, `workspaces`, `uploads` | лише підтверджені користувачі (`status == 'approved'`) і адміністратор |
+
+### Налаштування
+
+1. Firestore → **Data → Start collection** `admins`, Document ID = email адміністратора (малими літерами),
+   поле можна будь-яке (наприклад `role: "owner"`). Email має бути підтвердженим (вхід через Google).
+2. Опублікувати нові правила з [`firestore.rules`](../firestore.rules).
+3. Лист адміністратору: зареєструватися на https://resend.com **тим самим email**, на який мають приходити
+   листи, створити API key і додати у Vercel (Production + Preview) змінні `RESEND_API_KEY` і
+   `ACCESS_ADMIN_EMAIL`, потім **Redeploy**. Без них запити все одно видно на сторінці `/access`.
