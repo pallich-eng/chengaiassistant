@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { decisionLink, emailLinksConfigured } from '@/lib/server/access-links'
 
 /**
  * Emails the administrator when someone asks for access to the site.
@@ -11,6 +12,7 @@ import { NextResponse } from 'next/server'
  *   RESEND_API_KEY      — key from https://resend.com (free plan)
  *   ACCESS_ADMIN_EMAIL  — where to send the notice (the administrator's email)
  *   ACCESS_EMAIL_FROM   — optional sender, default "Chief Engineers Assistant <onboarding@resend.dev>"
+ *   FIREBASE_SERVICE_ACCOUNT — optional; adds "Approve" / "Reject" buttons to the email (lib/server/access-links.ts)
  */
 export const runtime = 'nodejs'
 
@@ -64,7 +66,15 @@ export async function POST(request: Request) {
   const name = fields.displayName?.stringValue || '—'
   const email = fields.email?.stringValue || '—'
   const provider = (fields.provider?.stringValue || '').replace(/\.com/g, '').replace(/,/g, ', ') || '—'
-  const link = `${new URL(request.url).origin}/access`
+  const origin = new URL(request.url).origin
+  const link = `${origin}/access`
+  const buttons = emailLinksConfigured()
+    ? `<p>
+        <a href="${decisionLink(origin, uid, 'approved')}" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold;margin-right:8px">Approve</a>
+        <a href="${decisionLink(origin, uid, 'rejected')}" style="display:inline-block;background:#b42318;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold">Reject</a>
+      </p>
+      <p style="color:#667;font-size:13px">The button opens a page where you confirm with one more tap. Buttons work for 7 days.</p>`
+    : ''
   const html = `
     <div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1c2a4a">
       <h2 style="margin:0 0 12px">New access request</h2>
@@ -74,8 +84,9 @@ export async function POST(request: Request) {
         <tr><td style="padding:4px 12px 4px 0;color:#667">Email</td><td>${escapeHtml(email)}</td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:#667">Signed in with</td><td>${escapeHtml(provider)}</td></tr>
       </table>
-      <p><a href="${link}" style="display:inline-block;background:#1c2a4a;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Open access requests</a></p>
-      <p style="color:#667;font-size:13px">Approve or reject the request on that page. Until then this person cannot see any data.</p>
+      ${buttons}
+      <p><a href="${link}" style="color:#2563eb">Open access requests on the site</a></p>
+      <p style="color:#667;font-size:13px">Until you approve, this person cannot see any data.</p>
     </div>`
 
   const sent = await fetch('https://api.resend.com/emails', {

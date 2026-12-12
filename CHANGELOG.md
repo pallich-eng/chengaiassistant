@@ -7,7 +7,9 @@
 
 - Після входу через Google або GitHub новий користувач **не бачить жодних даних**. Сайт автоматично
   створює **запит на доступ** і показує екран «Очікує підтвердження».
-- Адміністратор отримує **лист на email** (через сервіс Resend) з кнопкою «Open access requests».
+- Адміністратор отримує **лист на email** (через сервіс Resend) з кнопками **Approve** і **Reject**:
+  кнопка відкриває сторінку підтвердження, ще одне натискання — і рішення збережено, входити на сайт
+  не треба. Кнопки діють 7 днів і захищені підписом (підробити чи змінити посилання не можна).
 - Нова сторінка **«Запити на доступ»** (`/access`, пункт у меню зліва з лічильником нових запитів —
   видно лише адміністратору): кнопки **Підтвердити**, **Відхилити** і **Забрати доступ**.
 - Щойно запит підтверджено, сайт у користувача **відкривається сам**, без перезавантаження.
@@ -15,9 +17,11 @@
 - Захист у правилах Firestore: проєкти, фото суден, дані проєктів і файли доступні лише
   підтвердженим користувачам і адміністратору. Змінити статус запиту може тільки адміністратор.
 - Адміністратори — документи в колекції `admins` (id документа = email), додаються вручну
-  у Firebase console. Лист адміністратору: змінні `RESEND_API_KEY` і `ACCESS_ADMIN_EMAIL` у Vercel.
+  у Firebase console. Лист адміністратору: змінні `RESEND_API_KEY` і `ACCESS_ADMIN_EMAIL` у Vercel,
+  кнопки в листі — `FIREBASE_SERVICE_ACCOUNT` (секретний ключ сервісного акаунта Firebase).
 - Код: `lib/access.ts`, `components/auth/access-provider.tsx`, `components/auth/access-screen.tsx`,
-  `components/access/access-requests-page.tsx`, `app/api/access-request/route.ts`, `firestore.rules`.
+  `components/access/access-requests-page.tsx`, `app/api/access-request/route.ts`,
+  `app/api/access-decision/route.ts`, `lib/server/access-links.ts`, `firestore.rules`.
 
 ## 2026-12-11 — Вхід з телефона з першого разу
 
