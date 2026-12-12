@@ -175,6 +175,8 @@ const uk: Record<string, string> = {
     'Вхід зберігається після оновлення сторінки, на комп’ютері й на телефоні.',
   'Data is available only to signed-in users. Your profile is visible only to you.':
     'Дані доступні лише користувачам, які увійшли. Ваш профіль бачите тільки ви.',
+  'Access only for people approved by the administrator. Your profile is visible only to you.':
+    'Доступ лише для людей, яких підтвердив адміністратор. Ваш профіль бачите тільки ви.',
   'Sign-in is not allowed on this website address.': 'Вхід з цієї адреси сайту не дозволено.',
   'Google sign-in is not enabled for this app yet.': 'Вхід через Google для цього застосунку ще не ввімкнено.',
   'Too many attempts. Please wait a minute and try again.': 'Забагато спроб. Зачекайте хвилину і спробуйте ще раз.',
@@ -211,6 +213,37 @@ const uk: Record<string, string> = {
     'Цей email уже використовується з Google. Увійдіть один раз через Google, і GitHub буде прив’язано до акаунта.',
   'We only receive your name, email and profile photo from Google or GitHub. Your password stays with them.':
     'Від Google або GitHub ми отримуємо лише ім’я, email і фото профілю. Пароль залишається у них.',
+  // Access approval
+  'Checking access…': 'Перевіряємо доступ…',
+  'Waiting for approval': 'Очікує підтвердження',
+  'Your request for access has been sent to the administrator. The site will open by itself as soon as it is approved. You can close this page and come back later.':
+    'Ваш запит на доступ надіслано адміністратору. Сайт відкриється сам, щойно запит буде підтверджено. Можна закрити сторінку і повернутися пізніше.',
+  'Access not granted': 'Доступ не надано',
+  'The administrator has not allowed this account to use the site. If you think this is a mistake, contact the administrator.':
+    'Адміністратор не дозволив цьому акаунту користуватися сайтом. Якщо це помилка, зв’яжіться з адміністратором.',
+  'Could not check access': 'Не вдалося перевірити доступ',
+  'Check the internet connection and reload the page.': 'Перевірте підключення до інтернету й оновіть сторінку.',
+  Reload: 'Оновити',
+  'Sign in with another account': 'Увійти з іншого акаунта',
+  'Access requests': 'Запити на доступ',
+  'People can use the site only after you approve them. You can take access away at any time.':
+    'Люди можуть користуватися сайтом лише після вашого підтвердження. Доступ можна забрати будь-коли.',
+  'Could not load access requests.': 'Не вдалося завантажити запити на доступ.',
+  Approved: 'Підтверджено',
+  Rejected: 'Відхилено',
+  'No new requests.': 'Нових запитів немає.',
+  'Nobody has been approved yet.': 'Ще нікого не підтверджено.',
+  'Nobody has been rejected.': 'Нікого не відхилено.',
+  Requested: 'Запит',
+  Approve: 'Підтвердити',
+  Reject: 'Відхилити',
+  'Take access away': 'Забрати доступ',
+  'Access granted': 'Доступ надано',
+  'Access taken away': 'Доступ забрано',
+  'Request rejected': 'Запит відхилено',
+  'Could not save. Check the connection and try again.': 'Не вдалося зберегти. Перевірте зв’язок і спробуйте ще раз.',
+  'Only the administrator can open this page.': 'Цю сторінку може відкрити лише адміністратор.',
+  new: 'нових',
 }
 
 export function t(language: Language, key: string): string {
