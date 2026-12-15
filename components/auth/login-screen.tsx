@@ -12,7 +12,7 @@ import { t } from '@/lib/i18n'
 const POINTS = [
   { Icon: Cloud, key: 'Your vessel projects are kept in the cloud and synced between devices.' },
   { Icon: Smartphone, key: 'Stay signed in after reloading the page, on the PC and on the phone.' },
-  { Icon: LockKeyhole, key: 'Data is available only to signed-in users. Your profile is visible only to you.' },
+  { Icon: LockKeyhole, key: 'Access only for people approved by the administrator. Your profile is visible only to you.' },
 ]
 
 /** Shown instead of the app until the user signs in with Google. */
