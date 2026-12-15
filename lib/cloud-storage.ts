@@ -10,7 +10,8 @@ import {
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore'
-import { getDb } from './firebase'
+import { deleteObject, ref, uploadBytes } from 'firebase/storage'
+import { getDb, getFirebaseStorage } from './firebase'
 import { isValidProject, isValidState } from './storage'
 import type { DemoState, Project, UploadedFile } from './types'
 
@@ -120,17 +121,43 @@ export function subscribeCloudUploads(
   )
 }
 
-export async function saveCloudUpload(projectId: string, file: UploadedFile): Promise<void> {
-  await setDoc(doc(uploadsRef(projectId), file.id), file)
+export async function saveCloudUpload(projectId: string, file: UploadedFile, blob: File): Promise<UploadedFile> {
+  const storage = getFirebaseStorage()
+  if (!storage) throw new Error('Firebase Storage is not configured. Set NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET.')
+  const storagePath = `workspaces/${projectId}/uploads/${file.id}/${encodeURIComponent(file.name)}`
+  const fileRef = ref(storage, storagePath)
+  await uploadBytes(fileRef, blob, { contentType: file.mimeType || 'application/octet-stream' })
+  const cloudFile = { ...file, storagePath }
+  try {
+    await setDoc(doc(uploadsRef(projectId), file.id), cloudFile)
+  } catch (error) {
+    await deleteObject(fileRef).catch(() => undefined)
+    throw error
+  }
+  return cloudFile
 }
 
 export async function deleteCloudUpload(projectId: string, id: string): Promise<void> {
-  await deleteDoc(doc(uploadsRef(projectId), id))
+  const uploadRef = doc(uploadsRef(projectId), id)
+  const snap = await getDoc(uploadRef)
+  const storagePath = snap.exists() ? snap.data().storagePath : undefined
+  if (typeof storagePath === 'string') {
+    const storage = getFirebaseStorage()
+    if (storage) await deleteObject(ref(storage, storagePath)).catch(() => undefined)
+  }
+  await deleteDoc(uploadRef)
 }
 
 /** Replaces a project's data with fresh data and removes all its uploaded files. */
 export async function resetCloud(projectId: string, state: DemoState): Promise<void> {
   const uploads = await getDocs(uploadsRef(projectId))
+  const storage = getFirebaseStorage()
+  if (storage) {
+    await Promise.all(uploads.docs.map(async (upload) => {
+      const storagePath = upload.data().storagePath
+      if (typeof storagePath === 'string') await deleteObject(ref(storage, storagePath)).catch(() => undefined)
+    }))
+  }
   const batch = writeBatch(db())
   uploads.forEach((d) => batch.delete(d.ref))
   batch.set(workspaceRef(projectId), toCloud(state))

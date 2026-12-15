@@ -1,0 +1,16 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null
+          && request.auth.token.firebase.sign_in_provider in ['google.com', 'github.com'];
+    }
+
+    match /workspaces/{workspaceId}/uploads/{uploadId}/{fileName} {
+      allow read, delete: if signedIn();
+      allow create, update: if signedIn()
+                            && request.resource.size <= 50 * 1024 * 1024;
+    }
+  }
+}

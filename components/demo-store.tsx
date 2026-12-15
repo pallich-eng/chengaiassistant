@@ -30,6 +30,7 @@ import {
 import { DEFAULT_PROJECT, makeProjectId, mergeProjects } from '@/lib/projects'
 import { removeLocalPhoto, saveLocalPhoto } from '@/lib/photos'
 import { getEffectiveStatus } from '@/lib/issues'
+import { extractFileText, supportedFile } from '@/lib/file-extract'
 import type { DemoState, GeneratedReport, IssueStatus, Project, UploadedFile } from '@/lib/types'
 
 export type UploadResult =
@@ -72,8 +73,7 @@ interface DemoStoreValue {
 
 const DemoStoreContext = createContext<DemoStoreValue | null>(null)
 
-// Just under the 1 MiB Firestore document limit, so an upload always fits in one document.
-const MAX_UPLOAD_BYTES = 1_000_000
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
 function makeId(prefix: string) {
   const random =
@@ -83,16 +83,15 @@ function makeId(prefix: string) {
   return `${prefix}-${random}`
 }
 
-async function hashText(text: string): Promise<string> {
+async function hashFile(file: File): Promise<string> {
   try {
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+    const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
     return Array.from(new Uint8Array(digest))
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('')
   } catch {
     let hash = 5381
-    for (let i = 0; i < text.length; i++) hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0
-    return `fallback-${(hash >>> 0).toString(16)}-${text.length}`
+    return `fallback-${file.name}-${file.size}-${file.lastModified}`
   }
 }
 
@@ -364,39 +363,47 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
 
   const addUpload = useCallback(
     async (file: File): Promise<UploadResult> => {
-      const isTxtName = file.name.toLowerCase().endsWith('.txt')
-      const isTxtType = file.type === '' || file.type === 'text/plain'
-      if (!isTxtName || !isTxtType) {
+      if (!supportedFile(file)) {
         return {
           kind: 'rejected',
-          message: `“${file.name}” is not supported. Only plain text (.txt) files can be uploaded in this prototype.`,
+          message: `“${file.name}” is not supported. Choose Word, Excel, Outlook MSG/EML, PDF, JPEG, or TXT.`,
         }
       }
       if (file.size > MAX_UPLOAD_BYTES) {
-        return { kind: 'rejected', message: `“${file.name}” is larger than 1 MB. Please upload a smaller TXT file.` }
+        return { kind: 'rejected', message: `“${file.name}” is larger than 50 MB.` }
       }
-      const text = await file.text()
-      if (!text.trim()) {
-        return { kind: 'rejected', message: `“${file.name}” is empty.` }
+      let extraction: Awaited<ReturnType<typeof extractFileText>>
+      try {
+        extraction = await extractFileText(file)
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : 'The file could not be read.'
+        return { kind: 'rejected', message: `Could not read “${file.name}”: ${detail}` }
       }
-      const hash = await hashText(text)
+      const hash = await hashFile(file)
       const existing = uploads.find((u) => u.hash === hash)
       if (existing) return { kind: 'duplicate', existing }
-      const uploaded: UploadedFile = {
+      let uploaded: UploadedFile = {
         id: makeId('UP'),
         name: file.name,
         size: file.size,
         uploadedAt: new Date().toISOString(),
-        text,
+        mimeType: file.type || 'application/octet-stream',
+        text: extraction.text,
         hash,
+        extractionStatus: extraction.status,
+        ...(extraction.note ? { extractionNote: extraction.note } : {}),
+      }
+      if (cloudReady.current && activeIdRef.current) {
+        try {
+          uploaded = await saveCloudUpload(activeIdRef.current, uploaded, file)
+          setCloudStatus('synced')
+        } catch (error) {
+          console.error('Could not save the file to Firebase Storage', error)
+          setCloudStatus('error')
+          return { kind: 'rejected', message: `Could not save “${file.name}” to cloud storage. Check the connection and Firebase Storage setup, then try again.` }
+        }
       }
       setUploads((prev) => [uploaded, ...prev])
-      if (cloudReady.current && activeIdRef.current) {
-        saveCloudUpload(activeIdRef.current, uploaded).catch((error) => {
-          console.error('Could not save the file to Firebase', error)
-          setCloudStatus('error')
-        })
-      }
       return { kind: 'added', file: uploaded }
     },
     [uploads],

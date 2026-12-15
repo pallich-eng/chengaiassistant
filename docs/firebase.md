@@ -9,7 +9,8 @@
 | Шлях у Firestore | Що там |
 |---|---|
 | `workspaces/{workspaceId}` | джерела, події, несправності, уточнення статусів, збережені звіти |
-| `workspaces/{workspaceId}/uploads/{id}` | завантажені TXT-файли (по одному документу на файл, до 1 МБ) |
+| `workspaces/{workspaceId}/uploads/{id}` | метадані та витягнутий текст кожного завантаженого файла |
+| Firebase Storage `workspaces/{workspaceId}/uploads/{id}/{name}` | оригінальний файл до 50 МБ |
 
 - Під час першого запуску з Firebase дані, які вже є в браузері, автоматично переносяться в хмару.
 - Зміни з одного пристрою з'являються на інших одразу (підписка `onSnapshot`).
@@ -23,13 +24,14 @@
 
 1. https://console.firebase.google.com → **Add project** (Google Analytics можна вимкнути).
 2. **Build → Firestore Database → Create database**, режим **Production**, регіон, наприклад, `eur3 (europe-west)`.
-3. Вкладка **Rules**: вставити вміст файлу [`firestore.rules`](../firestore.rules) і натиснути **Publish**.
-4. **Project settings → General → Your apps → Web (`</>`)**, зареєструвати застосунок і скопіювати `firebaseConfig`.
-5. Заповнити змінні з [`.env.example`](../.env.example):
+3. **Build → Storage → Get started**, створи bucket у тому самому регіоні.
+4. Встанови Firebase CLI та з папки проєкту виконай `firebase deploy --only firestore:rules,storage`, щоб опублікувати [`firestore.rules`](../firestore.rules) і [`storage.rules`](../storage.rules). Або скопіюй їх у відповідні вкладки **Rules** в Firebase Console і натисни **Publish**.
+5. **Project settings → General → Your apps → Web (`</>`)**, зареєструй застосунок і скопіюй `firebaseConfig`.
+6. Заповни змінні з [`.env.example`](../.env.example):
    - локально: скопіювати файл у `.env.local`;
    - на Vercel: **Project → Settings → Environment Variables**, потім **Redeploy**.
 
-Ключі `NEXT_PUBLIC_FIREBASE_*` не є секретом: доступ до даних обмежують правила Firestore.
+Ключі `NEXT_PUBLIC_FIREBASE_*` не є секретом: доступ до даних обмежують правила Firestore та Storage. Для файлів також задай `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`.
 
 ## Вхід через Google і GitHub (Firebase Authentication)
 
