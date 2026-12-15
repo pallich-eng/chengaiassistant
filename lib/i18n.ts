@@ -70,6 +70,21 @@ const uk: Record<string, string> = {
   'Sample emails that support every issue and report conclusion. Source IDs are permanent.':
     'Тестові листи підтверджують робочі питання та висновки звітів. ID джерел незмінні.',
   'Sample sources': 'Тестові джерела',
+  'Upload files': 'Завантажити файли',
+  'Original files are saved in Firebase Storage, with extracted text and file details in the cloud database.':
+    'Оригінали зберігаються у Firebase Storage, а витягнутий текст і відомості про файли — у хмарній базі.',
+  'Files are handled in this browser and kept in memory for this session only.':
+    'Файли обробляються у цьому браузері й зберігаються в пам’яті лише протягом сеансу.',
+  'Extracted text is available for review; files are not yet included in reports.':
+    'Витягнутий текст можна переглянути; файли поки не включаються до звітів.',
+  'Drag files here, or': 'Перетягніть файли сюди або',
+  'Choose files': 'Вибрати файли',
+  'Up to 50 MB per file. TXT, EML, DOCX and XLSX text can be extracted; MSG, PDF, JPEG, and older Office files are stored but need a later parser or OCR step. Use fictional or approved anonymized content.':
+    'До 50 МБ на файл. Текст можна витягти з TXT, EML, DOCX і XLSX; MSG, PDF, JPEG та старіші формати Office зберігаються, але потребують окремого обробника або OCR. Використовуйте тестові або дозволені знеособлені дані.',
+  'Uploaded files': 'Завантажені файли',
+  'Uploaded · Not analyzed': 'Завантажено · не проаналізовано',
+  'Preview · Uploaded · Not analyzed': 'Перегляд · завантажено · не проаналізовано',
+  'Select an uploaded file to preview its text.': 'Виберіть завантажений файл, щоб переглянути текст.',
   'Search sources': 'Пошук джерел',
   'ID, subject, sender, or text': 'ID, тема, відправник або текст',
   'No sources match': 'За запитом не знайдено джерел',

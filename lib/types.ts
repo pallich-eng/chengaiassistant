@@ -141,8 +141,12 @@ export interface UploadedFile {
   name: string
   size: number
   uploadedAt: string
+  mimeType: string
   text: string
   hash: string
+  extractionStatus: 'extracted' | 'preview-only'
+  extractionNote?: string
+  storagePath?: string
 }
 
 /** One vessel / contract. Each project has its own separate data. */

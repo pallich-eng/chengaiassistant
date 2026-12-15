@@ -111,9 +111,22 @@ service cloud.firestore {
       match /uploads/{uploadId} {
         allow read, delete: if approved();
         allow create, update: if approved()
+                              && request.resource.data.keys().hasOnly(
+                                   ['id', 'name', 'size', 'uploadedAt', 'mimeType', 'text', 'hash', 'extractionStatus', 'extractionNote', 'storagePath'])
+                              && request.resource.data.id == uploadId
                               && request.resource.data.text is string
                               && request.resource.data.name is string
-                              && request.resource.data.text.size() <= 1000000;
+                              && request.resource.data.name.size() <= 255
+                              && request.resource.data.size is int
+                              && request.resource.data.size <= 52428800
+                              && request.resource.data.mimeType is string
+                              && request.resource.data.mimeType.size() <= 150
+                              && request.resource.data.text.size() <= 450000
+                              && request.resource.data.hash is string
+                              && request.resource.data.hash.size() <= 100
+                              && request.resource.data.extractionStatus in ['extracted', 'preview-only']
+                              && request.resource.data.storagePath is string
+                              && request.resource.data.storagePath.matches('^workspaces/' + workspaceId + '/uploads/' + uploadId + '/.*');
       }
     }
   }

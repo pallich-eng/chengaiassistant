@@ -1,0 +1,30 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null
+          && request.auth.token.firebase.sign_in_provider in ['google.com', 'github.com'];
+    }
+
+    function myEmail() {
+      return request.auth.token.get('email', '').lower();
+    }
+
+    // Same check as approved() in firestore.rules: an administrator (admins/{email})
+    // or a user whose access request was approved. Reads Firestore from Storage rules.
+    function approved() {
+      return signedIn()
+          && ((request.auth.token.get('email_verified', false) == true
+               && myEmail() != ''
+               && firestore.exists(/databases/(default)/documents/admins/$(myEmail())))
+              || firestore.get(/databases/(default)/documents/accessRequests/$(request.auth.uid)).data.get('status', '') == 'approved');
+    }
+
+    match /workspaces/{workspaceId}/uploads/{uploadId}/{fileName} {
+      allow read, delete: if approved();
+      allow create, update: if approved()
+                            && request.resource.size <= 50 * 1024 * 1024;
+    }
+  }
+}

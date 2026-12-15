@@ -4,16 +4,19 @@ import { useRef, useState } from 'react'
 import { AlertCircle, Copy, FileText, Trash2, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useDemoStore } from '@/components/demo-store'
+import { usePreferences } from '@/components/preferences'
 import { formatBytes, formatTimestamp } from '@/lib/format'
+import { t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Notice = { tone: 'error' | 'info'; text: string }
 
 export const UPLOAD_NOTICE =
-  'TXT only in this prototype. Use fictional or approved anonymized content. File contents are not sent to a server.'
+  'Up to 50 MB per file. TXT, EML, DOCX and XLSX text can be extracted; MSG, PDF, JPEG, and older Office files are stored but need a later parser or OCR step. Use fictional or approved anonymized content.'
 
 export function TxtUpload() {
   const { uploads, addUpload, removeUpload, cloudStatus } = useDemoStore()
+  const { language } = usePreferences()
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [notices, setNotices] = useState<Notice[]>([])
@@ -42,13 +45,13 @@ export function TxtUpload() {
     <section aria-labelledby="upload-heading" className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h2 id="upload-heading" className="text-lg font-semibold">
-          Upload TXT file
+          {t(language, 'Upload files')}
         </h2>
         <p className="text-sm text-muted-foreground">
           {cloudStatus === 'synced'
-            ? 'Uploaded files are saved in the Firebase cloud database and are available on every device.'
-            : 'Uploaded files are previewed in this browser and kept in memory for this session only.'}{' '}
-          They are not analyzed and are not included in reports.
+            ? t(language, 'Original files are saved in Firebase Storage, with extracted text and file details in the cloud database.')
+            : t(language, 'Files are handled in this browser and kept in memory for this session only.')}{' '}
+          {t(language, 'Extracted text is available for review; files are not yet included in reports.')}
         </p>
       </div>
 
@@ -69,21 +72,21 @@ export function TxtUpload() {
         )}
       >
         <Upload className="size-7 text-muted-foreground" aria-hidden="true" />
-        <p className="text-base">Drag a .txt file here, or</p>
+        <p className="text-base">{t(language, 'Drag files here, or')}</p>
         <Button variant="outline" className="h-10" onClick={() => inputRef.current?.click()}>
-          Choose TXT file
+          {t(language, 'Choose files')}
         </Button>
         <input
           ref={inputRef}
           type="file"
-          accept=".txt,text/plain"
+          accept=".txt,.eml,.msg,.pdf,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,text/plain,message/rfc822,application/pdf,image/jpeg,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           multiple
           className="sr-only"
           tabIndex={-1}
           aria-hidden="true"
           onChange={(e) => handleFiles(e.target.files)}
         />
-        <p className="max-w-lg text-sm text-muted-foreground">{UPLOAD_NOTICE}</p>
+        <p className="max-w-lg text-sm text-muted-foreground">{t(language, UPLOAD_NOTICE)}</p>
       </div>
 
       <div role="status" aria-live="polite" className="flex flex-col gap-2 empty:hidden">
@@ -107,7 +110,7 @@ export function TxtUpload() {
 
       {uploads.length > 0 && (
         <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
-          <ul className="flex flex-col gap-2" aria-label="Uploaded files">
+          <ul className="flex flex-col gap-2" aria-label={t(language, 'Uploaded files')}>
             {uploads.map((u) => (
               <li
                 key={u.id}
@@ -127,7 +130,7 @@ export function TxtUpload() {
                     <span className="truncate">{u.name}</span>
                   </span>
                   <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                    Uploaded · Not analyzed
+                    {t(language, 'Uploaded · Not analyzed')}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {formatBytes(u.size)} · {formatTimestamp(u.uploadedAt)}
@@ -152,14 +155,14 @@ export function TxtUpload() {
               <>
                 <div className="flex items-center justify-between gap-2 border-b px-4 py-2.5">
                   <span className="truncate text-sm font-medium">{preview.name}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">Preview · Uploaded · Not analyzed</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{t(language, 'Preview · Uploaded · Not analyzed')}</span>
                 </div>
                 <pre className="max-h-96 overflow-auto p-4 font-mono text-sm whitespace-pre-wrap break-words">
-                  {preview.text || '(This file is empty.)'}
+                  {preview.text || preview.extractionNote || '(This file has no extractable text in this prototype.)'}
                 </pre>
               </>
             ) : (
-              <p className="p-4 text-sm text-muted-foreground">Select an uploaded file to preview its text.</p>
+              <p className="p-4 text-sm text-muted-foreground">{t(language, 'Select an uploaded file to preview its text.')}</p>
             )}
           </div>
         </div>
