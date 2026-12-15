@@ -1,4 +1,5 @@
 import type { Project } from './types'
+import { readScopedLocal, scopedLocalKey, writeScopedLocal } from './storage'
 
 export const DEMO_PHOTO_URL = '/vessel-header-hq.jpg'
 
@@ -47,7 +48,7 @@ export async function compressPhoto(file: File): Promise<string> {
 
 export function loadLocalPhoto(project: Project): string | null {
   try {
-    const raw = window.localStorage.getItem(photoKey(project.id))
+    const raw = readScopedLocal(photoKey(project.id))
     if (!raw) return null
     const { version, dataUrl } = JSON.parse(raw) as { version?: string; dataUrl?: string }
     return version === project.photoUpdatedAt && typeof dataUrl === 'string' ? dataUrl : null
@@ -58,7 +59,7 @@ export function loadLocalPhoto(project: Project): string | null {
 
 export function saveLocalPhoto(projectId: string, version: string, dataUrl: string): void {
   try {
-    window.localStorage.setItem(photoKey(projectId), JSON.stringify({ version, dataUrl }))
+    writeScopedLocal(photoKey(projectId), JSON.stringify({ version, dataUrl }))
   } catch {
     // Browser storage full: the photo still comes from the cloud.
   }
@@ -66,7 +67,7 @@ export function saveLocalPhoto(projectId: string, version: string, dataUrl: stri
 
 export function removeLocalPhoto(projectId: string): void {
   try {
-    window.localStorage.removeItem(photoKey(projectId))
+    window.localStorage.removeItem(scopedLocalKey(photoKey(projectId)))
   } catch {
     // ignore
   }

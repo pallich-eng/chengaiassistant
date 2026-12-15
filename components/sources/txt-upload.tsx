@@ -49,7 +49,7 @@ export function TxtUpload() {
         </h2>
         <p className="text-sm text-muted-foreground">
           {cloudStatus === 'synced'
-            ? t(language, 'Original files are saved in Firebase Storage, with extracted text and file details in the cloud database.')
+            ? t(language, 'Original files are saved in private Vercel Blob storage. Extracted text and file details are private to your account.')
             : t(language, 'Files are handled in this browser and kept in memory for this session only.')}{' '}
           {t(language, 'Extracted text is available for review; files are not yet included in reports.')}
         </p>

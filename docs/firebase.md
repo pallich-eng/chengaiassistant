@@ -1,4 +1,4 @@
-# Хмарна база даних Firebase (Cloud Firestore)
+# Приватне збереження даних
 
 Сайт зберігає дані в Cloud Firestore, тому вони не зникають після перезавантаження
 і доступні з будь-якого пристрою. Якщо Firebase не налаштовано, сайт працює як раніше,
@@ -8,12 +8,14 @@
 
 | Шлях у Firestore | Що там |
 |---|---|
-| `workspaces/{workspaceId}` | джерела, події, несправності, уточнення статусів, збережені звіти |
-| `workspaces/{workspaceId}/uploads/{id}` | метадані та витягнутий текст кожного завантаженого файла |
-| Firebase Storage `workspaces/{workspaceId}/uploads/{id}/{name}` | оригінальний файл до 50 МБ |
+| `users/{uid}/projects/{projectId}` | проєкти користувача |
+| `users/{uid}/workspaces/{projectId}` | джерела, події, несправності, уточнення статусів, збережені звіти |
+| `users/{uid}/workspaces/{projectId}/uploads/{id}` | метадані та витягнутий текст кожного завантаженого файла |
+| Приватний Vercel Blob, шлях починається з `users/{uid}/...` | оригінальний файл до 50 МБ |
+| `users/{uid}/projectPhotos/{projectId}` | фото проєкту |
 
 - Під час першого запуску з Firebase дані, які вже є в браузері, автоматично переносяться в хмару.
-- Зміни з одного пристрою з'являються на інших одразу (підписка `onSnapshot`).
+- Дані бачить лише той самий обліковий запис; зміни з його інших пристроїв з'являються одразу (`onSnapshot`).
 - Firestore кешує дані в IndexedDB, тому при поганому зв'язку на судні сайт працює,
   а зміни відправляються, коли зв'язок з'явиться.
 - localStorage залишається резервною копією.
@@ -24,14 +26,14 @@
 
 1. https://console.firebase.google.com → **Add project** (Google Analytics можна вимкнути).
 2. **Build → Firestore Database → Create database**, режим **Production**, регіон, наприклад, `eur3 (europe-west)`.
-3. **Build → Storage → Get started**, створи bucket у тому самому регіоні.
-4. Встанови Firebase CLI та з папки проєкту виконай `firebase deploy --only firestore:rules,storage`, щоб опублікувати [`firestore.rules`](../firestore.rules) і [`storage.rules`](../storage.rules). Або скопіюй їх у відповідні вкладки **Rules** в Firebase Console і натисни **Publish**.
+3. У Vercel створи Blob Store з доступом **Private** у потрібному регіоні та підключи до проєкту. Vercel додасть серверний `BLOB_READ_WRITE_TOKEN`; не додавай його до `NEXT_PUBLIC_*` змінних.
+4. Встанови Firebase CLI та з папки проєкту виконай `firebase deploy --only firestore:rules,storage`, щоб опублікувати [`firestore.rules`](../firestore.rules) і [`storage.rules`](../storage.rules). Нові правила обмежують дані акаунтом користувача та закривають старі спільні шляхи Firebase Storage. Або опублікуй правила вручну у Firebase Console.
 5. **Project settings → General → Your apps → Web (`</>`)**, зареєструй застосунок і скопіюй `firebaseConfig`.
 6. Заповни змінні з [`.env.example`](../.env.example):
    - локально: скопіювати файл у `.env.local`;
    - на Vercel: **Project → Settings → Environment Variables**, потім **Redeploy**.
 
-Ключі `NEXT_PUBLIC_FIREBASE_*` не є секретом: доступ до даних обмежують правила Firestore та Storage. Для файлів також задай `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`.
+Ключі `NEXT_PUBLIC_FIREBASE_*` не є секретом. Не відкривай Blob store публічно та не виводь `BLOB_READ_WRITE_TOKEN` у браузерний код чи журнали.
 
 ## Вхід через Google і GitHub (Firebase Authentication)
 
@@ -41,14 +43,14 @@
   входити знову не треба, доки користувач сам не натисне «Вийти».
 - Профіль користувача (ім'я, email, фото, дата створення і останнього входу) зберігається в `users/{uid}`.
   Правила Firestore дозволяють читати й змінювати його **тільки власнику** (`request.auth.uid == uid`).
-- Проєкти, дані проєктів, файли і фото суден доступні лише користувачам, які увійшли через Google.
-  Без входу Firestore відмовляє в доступі.
+- Проєкти, дані, файли й фото доступні лише власнику акаунта, з якого їх збережено.
+  Інші Google- або GitHub-користувачі не можуть читати ці дані.
 - Знизу в лівому меню показано фото, ім'я та email. Натискання відкриває картку акаунта з кнопкою «Вийти».
 
 | Шлях у Firestore | Хто має доступ |
 |---|---|
-| `users/{uid}` | лише сам користувач |
-| `projects`, `projectPhotos`, `workspaces`, `uploads` | усі, хто увійшов через Google або GitHub |
+| `users/{uid}` і його підколекції | лише цей користувач |
+| Приватні файли у Vercel Blob | лише після серверної перевірки входу та шляху власника |
 
 ### Налаштування в консолях (уже зроблено 2026-12-10)
 
@@ -56,7 +58,9 @@
 2. **Authentication → Settings → Authorised domains**: додати `chengaiassistant.vercel.app`.
 3. Google Cloud → **APIs & Services → Credentials → Browser key**: у Website restrictions, крім адреси сайту
    і `localhost:3000`, має бути `https://chengaiassistant-cae37.firebaseapp.com/*` (сторінка входу Firebase).
-4. Опублікувати нові правила з [`firestore.rules`](../firestore.rules).
+4. Опублікувати нові правила з [`firestore.rules`](../firestore.rules) та [`storage.rules`](../storage.rules).
+
+Після публікації правил спільні старі шляхи Firestore закриті. Дані з локальної копії цього браузера переносяться у приватний простір користувача під час синхронізації. Старі хмарні записи автоматично не переносяться, оскільки в них немає надійного власника.
 
 ### Вхід з телефона (authDomain = домен сайту)
 
@@ -87,7 +91,8 @@
 |---|---|
 | `admins/{email}` | читає лише сам адміністратор (перевірка «чи я адмін»); змінюється тільки в консолі |
 | `accessRequests/{uid}` | користувач створює свій запит (`pending`) і читає його; адміністратор читає всі й змінює статус |
-| `projects`, `projectPhotos`, `workspaces`, `uploads` | лише підтверджені користувачі (`status == 'approved'`) і адміністратор |
+| `users/{uid}/projects/{id}`, `projectPhotos/{id}`, `workspaces/{id}` та їхні файли | лише підтверджений власник акаунта |
+| Приватні файли Vercel Blob | лише після перевірки входу, схвалення та UID власника |
 
 ### Налаштування
 

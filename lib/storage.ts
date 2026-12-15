@@ -1,4 +1,5 @@
 import { createEmptyState, createInitialState } from './sample-data'
+import { getFirebaseAuth } from './firebase'
 import type { DemoState, Project } from './types'
 import { isDefaultProject } from './projects'
 
@@ -37,13 +38,28 @@ export function isValidProject(value: unknown): value is Project {
   )
 }
 
-function read(key: string): string | null {
-  return window.localStorage.getItem(key)
+export function scopedLocalKey(key: string): string {
+  const uid = getFirebaseAuth()?.currentUser?.uid ?? 'local'
+  return `${key}:account:${uid}`
 }
 
-function write(key: string, value: string): boolean {
+export function readScopedLocal(key: string): string | null {
+  const scopedKey = scopedLocalKey(key)
+  const current = window.localStorage.getItem(scopedKey)
+  if (current !== null) return current
+
+  // Move old browser-only data into the first signed-in account's private local namespace.
+  const legacy = window.localStorage.getItem(key)
+  if (legacy !== null && !scopedKey.endsWith(':account:local')) {
+    window.localStorage.setItem(scopedKey, legacy)
+    window.localStorage.removeItem(key)
+  }
+  return legacy
+}
+
+export function writeScopedLocal(key: string, value: string): boolean {
   try {
-    window.localStorage.setItem(key, value)
+    window.localStorage.setItem(scopedLocalKey(key), value)
     return true
   } catch {
     return false
@@ -58,7 +74,7 @@ export function freshState(project: Pick<Project, 'id'>): DemoState {
 export function loadState(project: Project): { state: DemoState; status: StorageStatus } {
   let raw: string | null
   try {
-    raw = read(stateKey(project.id)) ?? (isDefaultProject(project) ? read(LEGACY_STATE_KEY) : null)
+    raw = readScopedLocal(stateKey(project.id)) ?? (isDefaultProject(project) ? readScopedLocal(LEGACY_STATE_KEY) : null)
   } catch {
     return { state: freshState(project), status: 'unavailable' }
   }
@@ -85,12 +101,12 @@ export function normalizeState(project: Project, state: DemoState): DemoState {
 }
 
 export function saveState(projectId: string, state: DemoState): boolean {
-  return write(stateKey(projectId), JSON.stringify(state))
+  return writeScopedLocal(stateKey(projectId), JSON.stringify(state))
 }
 
 export function clearState(projectId: string): void {
   try {
-    window.localStorage.removeItem(stateKey(projectId))
+    window.localStorage.removeItem(scopedLocalKey(stateKey(projectId)))
   } catch {
     // storage unavailable; nothing to clear
   }
@@ -98,7 +114,7 @@ export function clearState(projectId: string): void {
 
 export function loadProjects(): Project[] {
   try {
-    const parsed: unknown = JSON.parse(read(PROJECTS_KEY) ?? '[]')
+    const parsed: unknown = JSON.parse(readScopedLocal(PROJECTS_KEY) ?? '[]')
     return Array.isArray(parsed) ? parsed.filter(isValidProject) : []
   } catch {
     return []
@@ -106,12 +122,12 @@ export function loadProjects(): Project[] {
 }
 
 export function saveProjects(projects: Project[]): void {
-  write(PROJECTS_KEY, JSON.stringify(projects))
+  writeScopedLocal(PROJECTS_KEY, JSON.stringify(projects))
 }
 
 export function loadActiveProjectId(): string | null {
   try {
-    return read(ACTIVE_PROJECT_KEY)
+    return readScopedLocal(ACTIVE_PROJECT_KEY)
   } catch {
     return null
   }
@@ -119,8 +135,8 @@ export function loadActiveProjectId(): string | null {
 
 export function saveActiveProjectId(id: string | null): void {
   try {
-    if (id) window.localStorage.setItem(ACTIVE_PROJECT_KEY, id)
-    else window.localStorage.removeItem(ACTIVE_PROJECT_KEY)
+    if (id) window.localStorage.setItem(scopedLocalKey(ACTIVE_PROJECT_KEY), id)
+    else window.localStorage.removeItem(scopedLocalKey(ACTIVE_PROJECT_KEY))
   } catch {
     // ignore
   }

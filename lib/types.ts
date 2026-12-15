@@ -138,6 +138,7 @@ export interface DemoState {
 
 export interface UploadedFile {
   id: string
+  ownerUid?: string
   name: string
   size: number
   uploadedAt: string

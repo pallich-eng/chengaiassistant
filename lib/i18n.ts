@@ -71,8 +71,8 @@ const uk: Record<string, string> = {
     'Тестові листи підтверджують робочі питання та висновки звітів. ID джерел незмінні.',
   'Sample sources': 'Тестові джерела',
   'Upload files': 'Завантажити файли',
-  'Original files are saved in Firebase Storage, with extracted text and file details in the cloud database.':
-    'Оригінали зберігаються у Firebase Storage, а витягнутий текст і відомості про файли — у хмарній базі.',
+  'Original files are saved in private Vercel Blob storage. Extracted text and file details are private to your account.':
+    'Оригінали зберігаються у приватному Vercel Blob. Витягнутий текст і дані про файли доступні лише у вашому обліковому записі.',
   'Files are handled in this browser and kept in memory for this session only.':
     'Файли обробляються у цьому браузері й зберігаються в пам’яті лише протягом сеансу.',
   'Extracted text is available for review; files are not yet included in reports.':

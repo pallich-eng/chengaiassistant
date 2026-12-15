@@ -16,7 +16,6 @@ import {
   persistentMultipleTabManager,
   type Firestore,
 } from 'firebase/firestore'
-import { connectStorageEmulator, getStorage, type FirebaseStorage } from 'firebase/storage'
 
 /**
  * Firebase settings come from environment variables (see .env.example).
@@ -41,7 +40,6 @@ const firebaseConfig: FirebaseOptions = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: authDomain(),
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 }
@@ -55,7 +53,6 @@ export const isFirebaseConfigured = Boolean(
 
 let db: Firestore | null = null
 let auth: Auth | null = null
-let storage: FirebaseStorage | null = null
 
 function app(): FirebaseApp {
   return getApps().length ? getApp() : initializeApp(firebaseConfig)
@@ -116,19 +113,4 @@ export function getDb(): Firestore | null {
     }
   }
   return db
-}
-
-/** Returns Firebase Storage for original uploaded files, or null when no bucket is configured. */
-export function getFirebaseStorage(): FirebaseStorage | null {
-  if (!isFirebaseConfigured || !firebaseConfig.storageBucket || typeof window === 'undefined') return null
-  if (storage) return storage
-  storage = getStorage(app())
-  const emulator = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_EMULATOR_HOST
-  if (emulator) {
-    const [host, port] = emulator.split(':')
-    try {
-      connectStorageEmulator(storage, host, Number(port))
-    } catch { /* emulator is optional */ }
-  }
-  return storage
 }

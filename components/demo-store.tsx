@@ -398,9 +398,9 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
           uploaded = await saveCloudUpload(activeIdRef.current, uploaded, file)
           setCloudStatus('synced')
         } catch (error) {
-          console.error('Could not save the file to Firebase Storage', error)
+          console.error('Could not save the file to private Blob storage', error)
           setCloudStatus('error')
-          return { kind: 'rejected', message: `Could not save “${file.name}” to cloud storage. Check the connection and Firebase Storage setup, then try again.` }
+          return { kind: 'rejected', message: `Could not save “${file.name}” to private cloud storage. Check your connection and try again.` }
         }
       }
       setUploads((prev) => [uploaded, ...prev])
@@ -413,7 +413,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
     setUploads((prev) => prev.filter((u) => u.id !== id))
     if (cloudReady.current && activeIdRef.current) {
       deleteCloudUpload(activeIdRef.current, id).catch((error) => {
-        console.error('Could not delete the file from Firebase', error)
+        console.error('Could not delete the private file from cloud storage', error)
         setCloudStatus('error')
       })
     }
