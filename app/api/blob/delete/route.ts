@@ -28,7 +28,7 @@ export async function DELETE(request: NextRequest) {
     ) {
       throw new Error('File is outside your account')
     }
-    await del(body.pathname, { access: 'private' })
+    await del(body.pathname)
     return NextResponse.json({ ok: true })
   } catch {
     return NextResponse.json({ error: 'Could not remove file' }, { status: 401 })
