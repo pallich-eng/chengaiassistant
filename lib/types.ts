@@ -141,4 +141,9 @@ export interface UploadedFile {
   uploadedAt: string
   text: string
   hash: string
+  mimeType: string
+  extractionStatus: 'extracted' | 'preview-only'
+  extractionNote?: string
+  /** Kept in memory only; uploaded binaries are not persisted. */
+  file: File
 }
