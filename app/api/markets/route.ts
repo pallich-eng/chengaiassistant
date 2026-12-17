@@ -66,7 +66,7 @@ function parseYahooChart(id: MarketQuote['id'], data: YahooChart): MarketQuote |
     changePct: prev ? ((price - prev) / prev) * 100 : null,
     yearLow,
     yearHigh,
-    closes: thin([...closes.slice(0, -1), price], CHART_POINTS).map((v) => Math.round(v * 100) / 100),
+    closes: thin([...closes.slice(0, -1), price], CHART_POINTS).map((v) => Number(v.toPrecision(6))),
     asOf: time ? new Date(time * 1000).toISOString() : new Date().toISOString(),
   }
 }
