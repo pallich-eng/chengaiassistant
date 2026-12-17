@@ -259,6 +259,16 @@ const uk: Record<string, string> = {
   'Could not save. Check the connection and try again.': 'Не вдалося зберегти. Перевірте зв’язок і спробуйте ще раз.',
   'Only the administrator can open this page.': 'Цю сторінку може відкрити лише адміністратор.',
   new: 'нових',
+  'Brent oil': 'Нафта Brent',
+  'USD per barrel': 'Долари США за барель',
+  '500 largest US companies': '500 найбільших компаній США',
+  '30 major US companies': '30 провідних компаній США',
+  '12-mo low': 'Мін. за рік',
+  '12-mo high': 'Макс. за рік',
+  'Market quotes': 'Біржові котирування',
+  'Market quotes are unavailable right now.': 'Котирування зараз недоступні.',
+  Source: 'Джерело',
+  'updates every 15 min, may be delayed': 'оновлення кожні 15 хв, можлива затримка',
 }
 
 export function t(language: Language, key: string): string {
