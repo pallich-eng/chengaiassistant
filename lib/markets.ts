@@ -1,10 +1,10 @@
-/** Market quotes shown in the bar at the top of the site (Brent oil, S&P 500, Dow Jones). */
+/** Market quotes shown in the bar at the top of the site. */
 
-export type MarketId = 'brent' | 'sp500' | 'dow'
+export type MarketId = 'brent' | 'gold' | 'eurusd' | 'sp500' | 'dow'
 
 export interface MarketQuote {
   id: MarketId
-  /** Last price (USD per barrel for oil, index points for indices). */
+  /** Last price (USD per barrel / per troy ounce, USD per 1 EUR, or index points). */
   price: number
   /** Change against the previous trading day's close, in percent. */
   changePct: number | null
@@ -23,8 +23,20 @@ export interface MarketsResponse {
   source: string
 }
 
-export const MARKETS: { id: MarketId; symbol: string; unit: 'usd' | 'points' }[] = [
-  { id: 'brent', symbol: 'BZ=F', unit: 'usd' },
-  { id: 'sp500', symbol: '^GSPC', unit: 'points' },
-  { id: 'dow', symbol: '^DJI', unit: 'points' },
+export interface MarketInfo {
+  id: MarketId
+  /** Yahoo Finance symbol. */
+  symbol: string
+  /** Put a $ in front of the price. */
+  dollar: boolean
+  /** Digits after the decimal point. */
+  decimals: number
+}
+
+export const MARKETS: MarketInfo[] = [
+  { id: 'brent', symbol: 'BZ=F', dollar: true, decimals: 2 },
+  { id: 'gold', symbol: 'GC=F', dollar: true, decimals: 0 },
+  { id: 'eurusd', symbol: 'EURUSD=X', dollar: false, decimals: 4 },
+  { id: 'sp500', symbol: '^GSPC', dollar: false, decimals: 0 },
+  { id: 'dow', symbol: '^DJI', dollar: false, decimals: 0 },
 ]

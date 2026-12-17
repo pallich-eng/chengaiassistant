@@ -263,12 +263,17 @@ const uk: Record<string, string> = {
   'USD per barrel': 'Долари США за барель',
   '500 largest US companies': '500 найбільших компаній США',
   '30 major US companies': '30 провідних компаній США',
-  '12-mo low': 'Мін. за рік',
-  '12-mo high': 'Макс. за рік',
   'Market quotes': 'Біржові котирування',
   'Market quotes are unavailable right now.': 'Котирування зараз недоступні.',
   Source: 'Джерело',
-  'updates every 15 min, may be delayed': 'оновлення кожні 15 хв, можлива затримка',
+  'min / max over 12 months, updates every 15 min, may be delayed':
+    'мін / макс за 12 місяців, оновлення кожні 15 хв, можлива затримка',
+  Gold: 'Золото',
+  'USD per troy ounce': 'Долари США за тройську унцію',
+  'US dollars for 1 euro': 'Скільки доларів США за 1 євро',
+  '12-month low and high': 'Мінімум і максимум за 12 місяців',
+  min: 'мін',
+  max: 'макс',
 }
 
 export function t(language: Language, key: string): string {

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { MARKETS, type MarketQuote, type MarketsResponse } from '@/lib/markets'
 
 /**
- * Quotes for the bar at the top of the site: Brent crude oil, S&P 500 and Dow Jones.
+ * Quotes for the bar at the top of the site: Brent crude oil, gold, EUR/USD, S&P 500 and Dow Jones.
  *
  * Source: Yahoo Finance chart API (free, no API key). The server asks Yahoo, not the browser,
  * so there are no CORS problems, and the answer is cached for 15 minutes, so Yahoo sees only
