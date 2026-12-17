@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { Button } from '@/components/ui/button'
 import { SidebarContent } from '@/components/sidebar-content'
 import { StorageNotice } from '@/components/storage-notice'
+import { MarketTicker } from '@/components/markets/market-ticker'
 import { ProjectStart } from '@/components/projects/project-start'
 import { useDemoStore } from '@/components/demo-store'
 import { usePreferences } from '@/components/preferences'
@@ -47,6 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SheetContent>
       </Sheet>
       <main className="min-w-0 px-3 py-5 sm:px-6 sm:py-6 lg:px-10 lg:py-8">
+        <MarketTicker />
         <StorageNotice />
         {showProjectList ? (
           <ProjectStart />
