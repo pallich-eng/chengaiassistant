@@ -274,6 +274,46 @@ const uk: Record<string, string> = {
   '12-month low and high': 'Мінімум і максимум за 12 місяців',
   min: 'мін',
   max: 'макс',
+  // AI assistant
+  'AI assistant': 'AI-асистент',
+  'Open AI assistant': 'Відкрити AI-асистента',
+  'Knows the issues of project': 'Знає робочі питання проєкту',
+  'Troubleshooting, emails, reports and translation': 'Несправності, листи, звіти та переклад',
+  'Ask about machinery faults, ask for an email or a report, or paste a text to translate. Choose an example:':
+    'Запитайте про несправність обладнання, попросіть лист чи звіт або вставте текст для перекладу. Приклади:',
+  'Summarise the open issues of this project for my daily report.':
+    'Коротко підсумуй відкриті питання цього проєкту для щоденного звіту.',
+  'Write an email to the superintendent about the issues waiting for spare parts.':
+    'Напиши лист суперінтенданту англійською про питання, що чекають запчастин.',
+  'Diesel generator: high exhaust temperature on one cylinder. Likely causes and checks?':
+    'Дизель-генератор: висока температура вихлопу на одному циліндрі. Ймовірні причини та що перевірити?',
+  'Translate into professional English:': 'Переклади професійною англійською:',
+  'Thinking…': 'Думаю…',
+  'Your question…': 'Ваше питання…',
+  'left today': 'залишилось сьогодні',
+  'New chat': 'Нова розмова',
+  Send: 'Надіслати',
+  Copy: 'Копіювати',
+  Copied: 'Скопійовано',
+  'The assistant could not read this request. Please try again.': 'Асистент не зміг прочитати запит. Спробуйте ще раз.',
+  'Please type a question first.': 'Спочатку напишіть питання.',
+  'The message is too long. Please shorten it to 2000 characters.': 'Повідомлення задовге. Скоротіть його до 2000 символів.',
+  'Please sign in again: your session has expired or access is not approved yet.':
+    'Увійдіть ще раз: сеанс завершився або доступ ще не підтверджено.',
+  'You have used all 40 questions for today. The limit resets 24 hours after your first question.':
+    'Ви використали всі 40 запитів на сьогодні. Ліміт оновиться через 24 години після першого запиту.',
+  'You have reached the monthly limit for the assistant. Please try again later.':
+    'Досягнуто місячного ліміту асистента. Спробуйте пізніше.',
+  'The assistant has reached its daily limit for the whole site. Please try again tomorrow.':
+    'Асистент вичерпав денний ліміт для всього сайту. Спробуйте завтра.',
+  'The AI service is busy right now. Please wait a minute and try again.':
+    'Сервіс ШІ зараз перевантажений. Зачекайте хвилину і спробуйте ще раз.',
+  'The answer took too long. Please try again or ask a shorter question.':
+    'Відповідь готувалася задовго. Спробуйте ще раз або поставте коротше питання.',
+  'The assistant is not connected yet (the AI key is missing on the server).':
+    'Асистента ще не підключено (на сервері немає ключа ШІ).',
+  'Something went wrong on the server. Please try again a little later.':
+    'Щось зламалося на сервері. Спробуйте трохи пізніше.',
 }
 
 export function t(language: Language, key: string): string {
