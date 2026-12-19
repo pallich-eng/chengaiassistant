@@ -6,6 +6,8 @@ import {
   getDoc,
   getDocs,
   onSnapshot,
+  query,
+  where,
   serverTimestamp,
   setDoc,
   writeBatch,
@@ -42,6 +44,14 @@ function workspaceRef(projectId: string) {
 
 function uploadsRef(projectId: string) {
   return collection(workspaceRef(projectId), 'uploads')
+}
+
+/**
+ * The user's own uploads of a project. The security rules check ownerUid on every file,
+ * and Firestore refuses a list query that does not ask for that same condition.
+ */
+function myUploadsQuery(projectId: string) {
+  return query(uploadsRef(projectId), where('ownerUid', '==', uid()))
 }
 
 function toCloud<T>(value: T) {
@@ -129,7 +139,7 @@ export function subscribeCloudUploads(
   onError: (error: Error) => void,
 ): Unsubscribe {
   return onSnapshot(
-    uploadsRef(projectId),
+    myUploadsQuery(projectId),
     (snap) => {
       if (snap.metadata.hasPendingWrites) return
       onChange(
@@ -174,7 +184,7 @@ export async function deleteCloudUpload(projectId: string, id: string): Promise<
 
 /** Replaces this user's project state and removes only this user's uploaded files. */
 export async function resetCloud(projectId: string, state: DemoState): Promise<void> {
-  const uploads = await getDocs(uploadsRef(projectId))
+  const uploads = await getDocs(myUploadsQuery(projectId))
   await Promise.all(
     uploads.docs.map(async (upload) => {
       const storagePath = upload.data().storagePath

@@ -146,7 +146,8 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
             return merged
           })
         },
-        () => {
+        (error) => {
+          console.error('Could not load projects from Firebase', error)
           setCloudStatus('error')
           setProjectsLoaded(true)
         },
@@ -191,7 +192,10 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         if (cancelled) return
         cloudReady.current = true
         setCloudStatus('synced')
-        const onError = () => setCloudStatus('error')
+        const onError = (error: Error) => {
+          console.error('Firebase sync stopped, working with local data only', error)
+          setCloudStatus('error')
+        }
         unsubscribers.push(
           subscribeCloudState(
             projectId,
