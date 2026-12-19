@@ -12,6 +12,7 @@ import { useDemoStore } from '@/components/demo-store'
 import { usePreferences } from '@/components/preferences'
 import { DisplayControls } from '@/components/display-controls'
 import { UserMenu } from '@/components/auth/user-menu'
+import { AssistantChat } from '@/components/assistant/assistant-chat'
 import { t } from '@/lib/i18n'
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -60,6 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
       </main>
+      <AssistantChat />
     </div>
   )
 }
